@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@theme {
+  --color-plum: #2a1052;
+  --color-plum-700: #43207a;
+  --color-plum-100: #ece6f6;
+  --color-ink: #1f1b24;
+  --color-mist: #f4f2f7;
+  --color-amber: #f2b84b;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-body); color: var(--color-ink); font-size: 17px; line-height: 1.6; overflow-x: hidden; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.12; letter-spacing: -0.01em; }
+:focus-visible { outline: 3px solid var(--color-amber); outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.4rem; border-radius: 0.6rem; font-weight: 600; transition: background-color .15s; }
+.btn-primary { background: var(--color-amber); color: var(--color-plum); }
+.btn-primary:hover { background: #f7c869; }
+.btn-ghost { border: 2px solid currentColor; }
+.field { width: 100%; min-height: 48px; border: 1.5px solid #b9b0c7; border-radius: 0.5rem; padding: 0.6rem 0.8rem; background: #fff; font-size: 16px; }
+.field[aria-invalid="true"] { border-color: #b3261e; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+body { padding-bottom: env(safe-area-inset-bottom); }
+@media print {
+  header, nav, .no-print { display: none !important; }
+  body { background: #fff; font-size: 12pt; }
+  main { padding: 0 !important; max-width: none !important; }
+  .print-card { border: none !important; padding: 0 !important; }
+}

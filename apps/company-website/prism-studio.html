@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Prism Studio — 3D Photography Showcase Concept | JD Web Studios Portfolio</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{
+  --bg: #FFFFFF; --surface:#FFFFFF; --surface-2:#F4F4F4; --ink:#161616; --muted:#666;
+  --border:#E5E5E5; --primary:#161616; --accent:#161616; --white:#fff;
+  --font-display:'Inter',sans-serif; --font-body:'Inter',sans-serif;
+  --radius:14px; --max:1140px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+img,svg{max-width:100%;display:block;}
+a{color:inherit;text-decoration:none;}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:700;margin:0 0 .4em;line-height:1.15;color:var(--ink);}
+p{margin:0 0 1em;color:var(--muted);}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px;}
+section{padding:76px 0;}
+@media (max-width:720px){section{padding:48px 0;}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+.eyebrow{font-family:var(--font-display);font-weight:600;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.eyebrow::before{content:"";width:20px;height:2px;background:var(--accent);display:inline-block;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:999px;font-weight:600;font-size:.94rem;border:1px solid transparent;min-height:46px;transition:transform .15s,background .2s,box-shadow .2s;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-outline{background:transparent;border-color:currentColor;}
+.btn-ghost{background:var(--surface);border-color:var(--border);}
+.btn-ghost:hover{background:var(--surface-2);}
+
+.demo-banner{background:var(--ink);color:#fff;text-align:center;font-size:.8rem;padding:9px 14px;font-family:var(--font-body);}
+.demo-banner a{text-decoration:underline;}
+
+header.site{position:sticky;top:0;z-index:80;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
+.navbar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;max-width:var(--max);margin:0 auto;}
+.brand{font-family:var(--font-display);font-weight:700;font-size:1.2rem;letter-spacing:.01em;}
+.navlinks{display:flex;align-items:center;gap:26px;list-style:none;margin:0;padding:0;}
+.navlinks a{font-size:.92rem;font-weight:500;}
+.navlinks a:hover{color:var(--accent);}
+.nav-toggle{display:none;background:none;border:none;color:var(--ink);width:44px;height:44px;align-items:center;justify-content:center;}
+@media (max-width:860px){
+  .navlinks{position:fixed;inset:60px 0 auto 0;flex-direction:column;align-items:flex-start;gap:0;background:var(--surface);padding:6px 22px 18px;transform:translateY(-8px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;border-bottom:1px solid var(--border);}
+  .navlinks.open{opacity:1;pointer-events:auto;transform:translateY(0);}
+  .navlinks li{width:100%;border-top:1px solid var(--border);}
+  .navlinks a{display:block;padding:14px 4px;}
+  .nav-toggle{display:flex;}
+}
+
+.hero{padding:64px 0 20px;text-align:center;}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);max-width:16ch;margin:0 auto .35em;}
+.hero .lede{max-width:52ch;margin:0 auto 26px;font-size:1.05rem;}
+.hero-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+@media (max-width:880px){.grid-3{grid-template-columns:repeat(2,1fr);}.grid-4{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px 22px;}
+.card .icon{width:32px;height:32px;color:var(--accent);margin-bottom:14px;}
+.card h3{font-size:1.08rem;margin-bottom:6px;}
+.card p{font-size:.92rem;margin-bottom:0;}
+.card .price{font-family:var(--font-display);font-weight:700;color:var(--accent);margin-top:8px;}
+
+.tile{aspect-ratio:4/3;border-radius:var(--radius);background:linear-gradient(135deg,var(--accent),var(--primary));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);}
+.tile svg{width:34px;height:34px;}
+
+.section-dark{background:var(--ink);color:#fff;}
+.section-dark h2{color:#fff;}
+.section-dark p{color:rgba(255,255,255,.72);}
+.section-alt{background:var(--surface-2);}
+
+.quote{font-family:var(--font-display);font-size:1.3rem;max-width:44ch;margin:0 auto 14px;color:var(--ink);}
+.quote-by{font-size:.86rem;color:var(--muted);}
+
+.cta-band{background:var(--ink);color:#fff;border-radius:var(--radius);padding:50px 40px;text-align:center;}
+.cta-band h2{color:#fff;}
+.cta-band p{color:rgba(255,255,255,.75);max-width:52ch;margin:0 auto 22px;}
+@media (max-width:640px){.cta-band{padding:36px 22px;}}
+
+.form-field{margin-bottom:14px;display:flex;flex-direction:column;gap:6px;text-align:left;}
+.form-field label{font-size:.85rem;font-weight:600;}
+.form-field input,.form-field select,.form-field textarea{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:var(--font-body);font-size:.95rem;width:100%;}
+.form-status{font-size:.85rem;min-height:1.2em;margin-top:6px;}
+
+footer.demo{background:var(--ink);color:rgba(255,255,255,.6);padding:30px 0;text-align:center;font-size:.85rem;}
+footer.demo a{text-decoration:underline;color:#fff;}
+
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s;}
+.reveal.in{opacity:1;transform:none;}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}.reveal{opacity:1;transform:none;transition:none;}}
+
+/* ============== HERO VARIANTS ============== */
+.hero-split{padding:56px 0 20px;}
+.hero-split .split-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;text-align:left;}
+@media (max-width:860px){.hero-split .split-grid{grid-template-columns:1fr;text-align:center;}}
+.hero-split h1{font-size:clamp(1.9rem,4.6vw,3rem);max-width:14ch;}
+.hero-visual{aspect-ratio:4/3;border-radius:18px;background:linear-gradient(150deg,var(--accent),var(--primary));position:relative;overflow:hidden;}
+.hero-visual .stat{position:absolute;bottom:20px;left:20px;background:rgba(255,255,255,.94);color:var(--ink);border-radius:12px;padding:14px 18px;}
+.hero-visual .stat .num{font-family:var(--font-display);font-weight:700;font-size:1.6rem;line-height:1;}
+.hero-visual .stat .lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+
+.hero-minimal{padding:44px 0 0;text-align:center;}
+.hero-minimal h1{font-size:clamp(1.8rem,4.2vw,2.8rem);max-width:20ch;margin:0 auto .3em;}
+.hero-minimal .lede{max-width:52ch;margin:0 auto 20px;}
+
+.badge-strip{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px;}
+.badge-strip span{font-size:.78rem;font-weight:600;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:6px 14px;}
+
+/* ============== MENU / DOTTED LIST ============== */
+.menu-group{margin-bottom:34px;}
+.menu-group h3{font-size:1.1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:16px;}
+.menu-item{display:flex;align-items:baseline;gap:8px;padding:10px 0;}
+.menu-item .m-name{font-family:var(--font-display);font-weight:600;font-size:1.02rem;flex:none;}
+.menu-item .m-dots{flex:1;border-bottom:1px dotted var(--border);margin:0 4px;height:.6em;}
+.menu-item .m-price{font-family:var(--font-display);font-weight:700;flex:none;}
+.menu-item .m-desc{width:100%;font-size:.85rem;color:var(--muted);margin-top:2px;}
+
+/* ============== TIMETABLE ============== */
+.timetable-wrap{overflow-x:auto;}
+.timetable{display:grid;grid-template-columns:90px repeat(6,minmax(90px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-width:640px;}
+.tt-cell{background:var(--surface);padding:12px 8px;font-size:.78rem;text-align:center;}
+.tt-cell.head{background:var(--ink);color:var(--white);font-weight:700;font-family:var(--font-display);}
+.tt-cell.time{background:var(--surface-2);font-family:var(--font-display);font-weight:600;}
+.tt-cell.active{background:var(--accent);color:var(--white);font-weight:600;}
+
+/* ============== LISTING ROWS ============== */
+.listing-row{display:flex;align-items:center;gap:20px;padding:18px;border:1px solid var(--border);border-radius:14px;margin-bottom:14px;flex-wrap:wrap;background:var(--surface);}
+.listing-thumb{width:100px;height:76px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--primary));flex:none;}
+.listing-info{flex:1;min-width:180px;}
+.listing-info h3{font-size:1.02rem;margin-bottom:4px;}
+.listing-stats{display:flex;gap:12px;font-size:.8rem;color:var(--muted);flex-wrap:wrap;}
+.listing-price{font-family:var(--font-display);font-weight:700;font-size:1.15rem;color:var(--accent);flex:none;}
+
+/* ============== MASONRY GALLERY ============== */
+.masonry{column-count:3;column-gap:14px;}
+@media (max-width:760px){.masonry{column-count:2;}}
+@media (max-width:480px){.masonry{column-count:1;}}
+.m-tile{break-inside:avoid;margin-bottom:14px;border-radius:12px;background:linear-gradient(160deg,var(--accent),var(--primary));display:flex;align-items:flex-end;padding:14px;}
+.m-tile span{color:rgba(255,255,255,.85);font-family:var(--font-display);font-size:.78rem;}
+
+/* ============== VERTICAL TIMELINE ============== */
+.timeline-v{position:relative;padding-left:44px;max-width:640px;}
+.timeline-v::before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:2px;background:var(--border);}
+.t-step{position:relative;margin-bottom:32px;}
+.t-step .t-num{position:absolute;left:-44px;top:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--white);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:.85rem;}
+.t-step h3{font-size:1.05rem;margin-bottom:4px;}
+
+/* ============== NUMBERED ROWS ============== */
+.numbered-row{display:flex;gap:24px;padding:26px 0;border-top:1px solid var(--border);align-items:flex-start;}
+.numbered-row:first-child{border-top:none;}
+.numbered-row .n{font-family:var(--font-display);font-size:2.1rem;font-weight:700;color:var(--border);flex:none;width:64px;line-height:1;}
+
+/* ============== PACKAGE TABLE ============== */
+.pkg-table{width:100%;border-collapse:collapse;}
+.pkg-table th,.pkg-table td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--border);font-size:.9rem;}
+.pkg-table thead th{font-family:var(--font-display);font-weight:700;color:var(--ink);}
+.pkg-table th.hi,.pkg-table td.hi{background:var(--surface-2);border-left:2px solid var(--accent);border-right:2px solid var(--accent);}
+
+/* ============== APPOINTMENT WIDGET ============== */
+.appt-days{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;}
+.day-pill{flex:none;width:64px;padding:12px 6px;border:1px solid var(--border);border-radius:12px;text-align:center;background:var(--surface);cursor:pointer;}
+.day-pill.active{background:var(--accent);color:var(--white);border-color:var(--accent);}
+.day-pill .dow{font-size:.68rem;color:var(--muted);}
+.day-pill.active .dow{color:rgba(255,255,255,.8);}
+.day-pill .dnum{font-family:var(--font-display);font-weight:700;font-size:1.15rem;}
+.appt-slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+.time-slot{padding:9px 15px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:var(--surface);cursor:pointer;}
+.time-slot.active{background:var(--ink);color:var(--white);border-color:var(--ink);}
+
+/* ============== SHOP TAG GRID ============== */
+.shop-card{position:relative;}
+.shop-tag{position:absolute;top:12px;right:12px;background:var(--accent);color:var(--white);padding:4px 10px;border-radius:6px;font-size:.7rem;font-weight:700;}
+
+/* ============== CASE GRID (bakery-style) ============== */
+.case-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+@media (max-width:700px){.case-grid{grid-template-columns:repeat(2,1fr);}}
+.case-tile{aspect-ratio:1;border-radius:999px;background:linear-gradient(150deg,var(--accent),var(--primary));display:flex;align-items:center;justify-content:center;color:var(--white);font-family:var(--font-display);font-weight:700;font-size:.8rem;text-align:center;padding:12px;}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#EDEDED; --muted:#8F8F8F; --border:#232323; --primary:#EDEDED; --accent:#EDEDED;
+  --bg:#0A0A0A; --surface2:#141414; --white:#0A0A0A;
+  --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif;
+}
+.prism-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; perspective:1200px; }
+@media (max-width:760px){ .prism-grid{ grid-template-columns:1fr 1fr; } }
+@media (max-width:480px){ .prism-grid{ grid-template-columns:1fr; } }
+.prism-tile{
+  aspect-ratio:3/4; border-radius:10px; position:relative; overflow:hidden;
+  background:linear-gradient(155deg,#1E1E1E,#0A0A0A);
+  border:1px solid var(--border);
+  transform-style:preserve-3d; transition:transform .35s ease, box-shadow .35s ease;
+}
+.prism-tile:hover{ transform:rotateY(8deg) rotateX(-4deg) scale(1.03); box-shadow:0 24px 50px -20px rgba(0,0,0,.7); }
+.prism-tile .frame{ position:absolute; inset:14px; border:1px solid rgba(255,255,255,.14); }
+.prism-tile .num{ position:absolute; bottom:12px; left:14px; font-family:'Space Grotesk',sans-serif; font-size:.78rem; letter-spacing:.08em; color:rgba(255,255,255,.55); }
+@media (prefers-reduced-motion:reduce){ .prism-tile{ transition:none; } .prism-tile:hover{ transform:none; } }
+</style>
+</head>
+<body>
+<div class="demo-banner">Concept demo built by <a href="index.html">JD Web Studios</a> for portfolio purposes — not a real business</div>
+<header class="site">
+  <div class="navbar">
+    <a href="#top" class="brand">Prism Studio</a>
+    <ul class="navlinks" id="navlinks">
+      <li><a href="#top">Home</a></li>
+      <li><a href="#gallery">Gallery</a></li>
+      <li><a href="#about">About</a></li>
+    </ul>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="navlinks">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</header>
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow" style="justify-content:center;">3D Photography Showcase</div>
+    <h1>A gallery that responds when you move.</h1>
+    <p class="lede">Prism Studio is a concept photography showcase built around subtle depth and motion — hover or tap a frame to see it tilt in 3D space.</p>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="wrap">
+    <div class="eyebrow">Selected frames</div>
+    <h2>Hover to explore</h2>
+    <div class="prism-grid" style="margin-top:30px;">
+      <div class="prism-tile reveal"><div class="frame"></div><div class="num">01</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">02</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">03</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">04</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">05</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">06</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">07</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">08</div></div>
+<div class="prism-tile reveal"><div class="frame"></div><div class="num">09</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="section-alt">
+  <div class="wrap" style="max-width:700px; text-align:center;">
+    <div class="eyebrow" style="justify-content:center;">About this build</div>
+    <h2>What this prototype demonstrates</h2>
+    <p style="font-size:1.02rem;">Prism Studio is an internal prototype exploring CSS 3D transforms for an immersive, tactile gallery layout — the kind of interaction that helps a visual portfolio stand out from a flat grid of images.</p>
+  </div>
+</section>
+
+</main>
+<footer class="demo">
+  <div class="wrap">Prism Studio — concept site by <a href="index.html">JD Web Studios</a> · <a href="portfolio.html">Back to portfolio</a></div>
+</footer>
+<script src="assets/demo.js"></script>
+</body>
+</html>
