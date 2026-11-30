@@ -1,0 +1,8 @@
+# Only needed if you run the tunnel from a config file instead of a token (the token method in docker-compose.yml is simpler).
+# Create the tunnel in the Cloudflare dashboard (Zero Trust, Networks, Tunnels), then map a public hostname to the service.
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+ingress:
+  - hostname: api.jdwebstudios.com
+    service: http://api:4000
+  - service: http_status:404

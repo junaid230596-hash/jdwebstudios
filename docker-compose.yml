@@ -1,0 +1,30 @@
+# Home-server option. Read docs/DEPLOYMENT.md first: it explains the risks of running production at home.
+# Start the API and the Cloudflare Tunnel:   docker compose up -d --build
+# Start with a local database too:            docker compose --profile localdb up -d --build
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env.production          # copy .env.production.example and fill it in; never commit it
+    environment:
+      PORT: "4000"
+    expose: ["4000"]                   # not published to the internet: only the tunnel container can reach it
+  tunnel:
+    image: cloudflare/cloudflared      # after your first successful start, pin this to a specific version tag
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in your shell or a .env next to this file}
+    depends_on: [api]
+  db:
+    profiles: ["localdb"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jdws
+      POSTGRES_DB: jdws
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ["dbdata:/var/lib/postgresql/data"]
+    expose: ["5432"]
+volumes:
+  dbdata:

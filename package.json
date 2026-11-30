@@ -1,0 +1,27 @@
+{
+  "name": "jd-web-studios",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @jdws/api",
+    "dev:web": "npm run dev -w @jdws/company-website",
+    "test": "npm run test -w @jdws/api",
+    "build": "npm run build -w @jdws/api && npm run build -w @jdws/company-website && npm run build -w @jdws/central-admin && npm run build -w @jdws/client-portal",
+    "db:migrate": "npm run migrate -w @jdws/api",
+    "provision:founder": "npm run provision:founder -w @jdws/api",
+    "dev:admin": "npm run dev -w @jdws/central-admin",
+    "dev:portal": "npm run dev -w @jdws/client-portal",
+    "start:api": "npm run start -w @jdws/api",
+    "migrate:prod": "node apps/api/dist/migrate.js",
+    "provision:founder:prod": "node apps/api/dist/provision.js",
+    "reset-password": "npm run reset-password -w @jdws/api",
+    "reset-password:prod": "node apps/api/dist/resetpw.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
