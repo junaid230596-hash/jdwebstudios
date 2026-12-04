@@ -1,3 +1,5 @@
+> **Superseded for current status by `FINAL_QA_REPORT.md` and `PRODUCTION_READINESS.md` (2026-11-29).** The text below is the earlier acceptance record and is kept for history.
+
 # Acceptance record
 
 Your master prompt says a milestone is complete only when its acceptance criteria are met and that I must report what was actually tested. This is that report. "Verified" means I ran it here against real PostgreSQL 16 and real browsers. Nothing has been run on your real domain or accounts.

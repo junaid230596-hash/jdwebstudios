@@ -49,3 +49,18 @@
 - The shared package is now used straight from its source, so `npm run dev:web` no longer fails with "Failed to resolve entry for package @jdws/shared-types"
 - The API now reads the `.env file` (Windows line endings and Notepad's byte-order mark included); previously the README step "copy .env.example to .env" had no effect
 - README quick start rewritten with Windows commands
+
+## Release 2 (2026-11)
+- Lead Manager: client workspaces, keys, intake API, browser form, webhooks, reports, approved exports, notifications and reminders (migrations 009 to 011); staff screens in JD Central and client screens in the portal.
+- Lead to client conversion: duplicate check, link to an existing client, optional first project.
+- Group approvals can only be decided by the founder.
+- Public website: accessibility (0 violations), tap targets, deeper brand orange, shared cached styles, self-hosted fonts, lighter images, stricter security policy, richer structured data, Industries page, corrected Blinxot text, sitemap dates, hidden placeholder social links.
+- Dependencies: body-parser 1.20.9, zod 4.6.7, react-router-dom 7.18.7 (0 production vulnerabilities).
+- Tests: journey updated for the new conversion panel and the Products page address; real PostgreSQL mode, concurrency tests, browser tests for Lead Manager and exports; backup integrity rules extended.
+- Fixed on the way: duplicate leads under simultaneous submissions; impossible report dates returning a server error; light-on-light banners and buttons on five dark concept pages; integrity rule that flagged linked leads.
+
+- Staging support: `STAGING=1` for the header generator (website tells search engines not to index it); website analytics now loads only on `jdwebstudios.com` and `www.jdwebstudios.com`; new `docs/STAGING.md`.
+
+- Activity log screen in JD Central (filters by dates, action, person and search; paging) with a filterable read-only API; the Team page links to it.
+
+- Business unit reporting: departments can be linked to a business unit (migration 012); the dashboard and Reports pages can be filtered by business unit; new "By business unit" money table that adds up to the overall figures.

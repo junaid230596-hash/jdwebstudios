@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lead Manager embed test</title>
+<style>body{font-family:system-ui,sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem}input,textarea,button{display:block;width:100%;margin:.5rem 0;padding:.7rem;font:inherit;box-sizing:border-box}</style></head>
+<body>
+<h1>Lead Manager embed test</h1>
+<p>This pretends to be a client's website. Serve this file on port 5500 (see docs/LEAD_MANAGER_LOCAL_TESTING.md), paste the <b>browser key</b> below, and send.</p>
+<label>Browser key <input id="key" placeholder="jdlm_..."></label>
+<form id="jd-lead-form">
+  <input name="name" required placeholder="Your name">
+  <input name="email" type="email" placeholder="Email">
+  <input name="phone" placeholder="Phone">
+  <textarea name="message" placeholder="How can we help?"></textarea>
+  <input name="_hp" style="display:none" tabindex="-1" autocomplete="off">
+  <button>Send</button>
+</form>
+<p id="result" role="status"></p>
+<script>
+document.getElementById('jd-lead-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  const r = await fetch('http://localhost:4000/api/lm/intake', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + document.getElementById('key').value.trim() }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  document.getElementById('result').textContent = r.ok ? (j.duplicate ? 'Received (already had you).' : 'Thank you! Lead created, id ' + j.id) : 'Refused: ' + (j.error || r.status);
+});
+</script></body></html>

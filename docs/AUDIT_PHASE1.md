@@ -46,3 +46,4 @@ Blinxot source and database schema before Phase 6; decision on email provider, s
 - Lead to client conversion upgraded (duplicate detection, link existing client, optional first project); see LEAD_MANAGER_DESIGN.md.
 - Real PostgreSQL 16 verification done: migrations, upgrade path, full suite (177/177), browser (75/75), backup/restore. Found and fixed a duplicate-lead race. See REAL_POSTGRES_VERIFICATION.md. Managed databases (Neon), other PostgreSQL versions and load are still unverified.
 - Lead Manager reports and approved CSV exports added (migration 011); see LEAD_MANAGER_DESIGN.md. Browser checks 105/105 on real PostgreSQL.
+- Final QA and readiness: see FINAL_QA_REPORT.md, PRODUCTION_READINESS.md and KNOWN_ISSUES.md (2026-11-29).

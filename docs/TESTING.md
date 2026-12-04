@@ -15,3 +15,24 @@ Not yet covered: email delivery, file uploads, printed invoice output on paper/P
 - `tests/access-matrix.test.ts` (part of `npm test`): guard check over every route (116 found).
 - `infrastructure/backup/integrity-check.sh`: 17 data checks; proven to catch injected faults.
 Not automated in CI: the browser journey (needs a local database and a browser), and everything that needs your live accounts.
+
+## Final verification (Phases 8 and 9, 2026-11-29)
+| Run | Result |
+|---|---|
+| API tests, in-memory database | 19 files: 181 passed, 5 skipped (the skipped ones need a real server) |
+| API tests, real PostgreSQL 16 | 19 files: **186 of 186 passed** (includes simultaneous-worker and simultaneous-submission tests) |
+| 16-step business journey in a real browser against real PostgreSQL (`tests/e2e/run-e2e.sh`) | 16 of 16 steps and the integrity check passed |
+| Lead Manager screens, reports, exports, conversion, at phone (375px) and desktop (1280px) (`tests/e2e/run-lm-browser.sh`, with `HARNESS_DATABASE_URL`) | 105 of 105 passed |
+| Public website, 37 pages, both sizes: accessibility scan, sideways scroll, errors, strict security policy, contact form | 0 violations, none, none, none, working |
+| Production-mode start of the compiled API on real PostgreSQL | refuses unsafe settings; migrates; provisions founder; boots; Secure cookies; webhooks refuse without `LM_ENCRYPTION_KEY`; lead intake works |
+| Backup, restore, damaged-file and non-empty refusals; integrity check | passed |
+| Blinxot: server / client tests, build, production dependencies | 470 of 470 / 164 of 164, clean, 0 vulnerabilities |
+| Blinxot to HQ report against the real HQ API | 10 of 10 |
+Commands: `npm test`; `TEST_DATABASE_URL=postgres://... tests/e2e/run-real-postgres.sh`; `tests/e2e/run-e2e.sh`; `tests/e2e/run-lm-browser.sh`. The `.sh` files need Git Bash or WSL on Windows. For real PostgreSQL, run the suite in two or three groups if your tool has a time limit.
+Not covered: real devices and Safari, screen readers, real-network speed (Lighthouse), real email, anything on your real domain or hosts, load.
+
+### Update after the Activity log (2026-11-29)
+API tests: 20 files; in memory 186 passed + 5 skipped; real PostgreSQL 191 (the 186 before plus 5 new activity-log tests, which pass on both databases; the files touching the changed endpoint were re-run on both). Browser checks for Lead Manager, exports, conversion and the activity log: 118 of 118 on real PostgreSQL.
+
+### Update after business unit reporting (2026-11-29)
+API tests: 21 files; in memory 191 passed + 5 skipped; real PostgreSQL 196 (the 186 from the final run, plus 5 activity log and 5 business unit tests). The finance, departments, business unit, route access and activity log files were re-run on both databases after the change. The 16-step journey: 16 of 16 and integrity check passed. Browser checks (Lead Manager, exports, conversion, activity log, business units): 135 of 135 on real PostgreSQL.

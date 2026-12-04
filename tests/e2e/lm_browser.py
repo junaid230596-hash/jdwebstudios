@@ -1,5 +1,5 @@
 """Browser checks for the Lead Manager screens at phone and desktop sizes. Run through run-lm-browser.sh."""
-import json, sys, urllib.request
+import time, json, sys, urllib.request
 from playwright.sync_api import sync_playwright
 
 ADMIN, PORTAL, API = 'http://localhost:4182', 'http://localhost:4183', 'http://localhost:4000'
@@ -12,6 +12,17 @@ def post_json(url, body, headers):
     try:
         with urllib.request.urlopen(req) as r: return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e: return e.code, json.loads(e.read() or b'{}')
+
+
+def status_count(pg):
+    t = pg.locator('[role=status]').first.inner_text().split(' ')[0]
+    return int(t) if t.isdigit() else None
+def wait_count(pg, ok, tries=40):
+    for _ in range(tries):
+        n = status_count(pg)
+        if n is not None and ok(n): return n
+        pg.wait_for_timeout(150)
+    raise AssertionError(f'count never satisfied the condition, last {status_count(pg)}')
 
 def overflow(page): return page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
 def small_targets(page):
@@ -153,6 +164,62 @@ with sync_playwright() as p:
         check(f'[{label}] portal export: client downloads only their own leads', 'Browser Lead' in text2 and 'Globex' not in text2, text2[:80])
         cp.wait_for_selector('text=Downloaded'); check(f'[{label}] portal export: single use', cp.locator('button:has-text("Download")').count() == 0)
         cctx.close(); ctx.close()
+
+    # ---------- activity log screen ----------
+    for label, (w, h) in {'phone 375': (375, 812), 'desktop 1280': (1280, 800)}.items():
+        ctx, pg = new(w, h); login(pg, ADMIN, 'founder@example.com')
+        pg.goto(ADMIN + '/activity'); pg.wait_for_selector('[aria-label="Activity log entries"]')
+        total_text = pg.locator('[role=status]').first.inner_text(); total = int(total_text.split()[0])
+        check(f'[{label}] activity log: shows recent entries ({total})', total > 5, total_text)
+        check(f'[{label}] activity log: no sideways scroll', overflow(pg) <= 0, str(overflow(pg))); check(f'[{label}] activity log: tap targets 44px+', not small_targets(pg), str(small_targets(pg)))
+        pg.fill('#aaction', 'leadmanager.'); pg.click('button:has-text("Show entries")'); n2 = wait_count(pg, lambda n: n != total); items = pg.locator('[aria-label="Activity log entries"] li').all_inner_texts()
+        check(f'[{label}] activity log: filter by action narrows the list ({n2} of {total})', 0 < n2 < total and all('Leadmanager' in t for t in items), str(items[:2]))
+        pg.fill('#aq', 'no-such-thing-xyz'); pg.click('button:has-text("Show entries")'); pg.wait_for_selector('text=Nothing matches these filters.')
+        pg.click('button:has-text("Clear filters")'); total2 = wait_count(pg, lambda n: n > n2)
+        check(f'[{label}] activity log: clear filters brings back the full list ({total} before, {total2} after)', total2 >= total and total2 - total <= 5, f'{total} -> {total2}')
+        pg.goto(ADMIN + '/team'); pg.click('button:has-text("Show latest 100")'); pg.wait_for_selector('a:has-text("Open the full log with filters")')
+        check(f'[{label}] team page links to the full activity log', True)
+        ctx.close()
+    sx, spg = new(375, 812); login(spg, ADMIN, 'sales@example.com'); spg.goto(ADMIN + '/activity'); spg.wait_for_timeout(1200)
+    check('sales staff cannot read the activity log (no entries shown)', spg.locator('[aria-label="Activity log entries"]').count() == 0); sx.close()
+
+    # ---------- business units: departments, dashboard and reports ----------
+    seeded = {}
+    for label, (w, h) in {'phone 375': (375, 812), 'desktop 1280': (1280, 800)}.items():
+        ctx, pg = new(w, h); login(pg, ADMIN, 'founder@example.com')
+        H = {'Origin': ADMIN, 'Content-Type': 'application/json'}
+        def call(method, path, body=None): return getattr(ctx.request, method)(API + '/api/admin' + path, data=json.dumps(body) if body is not None else None, headers=H)
+        if not seeded:
+            pg.goto(ADMIN + '/departments'); pg.click('button:has-text("New department")'); pg.fill('#name', 'Blinxot Operations'); pg.select_option('#bunit', label='Blinxot'); pg.click('button:has-text("Create department")')
+            pg.wait_for_url('**/departments/*'); seeded['dept'] = int(pg.url.rsplit('/', 1)[1]); pg.wait_for_selector('#dunit')
+            check(f'[{label}] department form: linked to Blinxot and shown on its page', pg.eval_on_selector('#dunit', 'e => e.options[e.selectedIndex].text') == 'Blinxot')
+            deps = call('get', '/departments').json()['departments']; web = [d for d in deps if d['key'] == 'web'][0]['id']; cid = call('get', '/clients').json()['clients'][0]['id']
+            def invoice(amount, dept, paid=None):
+                iid = call('post', '/invoices', {'clientId': cid, 'items': [{'description': 'Work', 'quantity': 1, 'unitPrice': amount}], **({'divisionId': dept} if dept else {})}).json()['id']
+                call('post', f'/invoices/{iid}/issue', {})
+                if paid: call('post', f'/invoices/{iid}/payments', {'amount': paid, 'paidOn': time.strftime('%Y-%m-%d'), 'method': 'upi'})
+            invoice('10000', web, '4000'); invoice('3000', seeded['dept'], '3000'); invoice('500', None)
+            seeded['ok'] = True
+        pg.goto(ADMIN + '/departments'); pg.wait_for_selector('text=Blinxot Operations')
+        row = pg.locator('li:has-text("Blinxot Operations")').first.inner_text()
+        check(f'[{label}] departments list shows each department\'s business unit', 'Blinxot' in row and pg.locator('li:has-text("Web Development")').first.inner_text().count('JD Web Studios') >= 1, row[:80])
+        pg.goto(ADMIN + '/reports'); pg.wait_for_selector('[aria-label="Money by business unit"]')
+        rows = pg.locator('[aria-label="Money by business unit"] > li').all_inner_texts()
+        check(f'[{label}] reports: money by business unit with an overall row', len(rows) == 4 and '10,000' in rows[0] and '3,000' in rows[1] and '500' in rows[2], str(rows)[:200])
+        pg.select_option('#runit', label='Blinxot'); pg.wait_for_selector('text=Money report for')
+        for _ in range(40):
+            body = pg.inner_text('main') if pg.locator('main').count() else pg.inner_text('body')
+            if '3,000' in body and '10,000' not in body.split('By business unit')[0]: break
+            pg.wait_for_timeout(150)
+        check(f'[{label}] reports: filtering by Blinxot shows only its figures', '3,000' in body and '13,000' not in body.split('Money report for')[1][:400], body[body.find('Money report for'):][:160])
+        check(f'[{label}] reports: no sideways scroll', overflow(pg) <= 0, str(overflow(pg))); check(f'[{label}] reports: tap targets 44px+', not small_targets(pg), str(small_targets(pg)))
+        pg.goto(ADMIN + '/'); pg.wait_for_selector('#dunit'); pg.select_option('#dunit', label='Not assigned')
+        for _ in range(40):
+            if '500' in pg.inner_text('section[aria-label="Money this month"]') and '10,000' not in pg.inner_text('section[aria-label="Money this month"]'): break
+            pg.wait_for_timeout(150)
+        check(f'[{label}] dashboard: business unit filter changes the money cards', '500' in pg.inner_text('section[aria-label="Money this month"]') and '10,000' not in pg.inner_text('section[aria-label="Money this month"]'))
+        check(f'[{label}] dashboard: no sideways scroll', overflow(pg) <= 0, str(overflow(pg))); check(f'[{label}] dashboard: tap targets 44px+', not small_targets(pg), str(small_targets(pg)))
+        ctx.close()
 
     # ---------- isolation in the browser ----------
     ctx, pg = new(375, 812); login(pg, PORTAL, 'owner@globex.test'); pg.goto(PORTAL + '/leads'); pg.wait_for_selector('h1:has-text("Leads")'); pg.wait_for_timeout(500)

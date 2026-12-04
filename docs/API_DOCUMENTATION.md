@@ -41,3 +41,28 @@ All routes below are under `/api/admin`, require an authenticated internal accou
 - `POST /group/workforce` (`workforce.manage`): creates a workforce profile in `planned` status. Accepts `displayName`, `workerType` (`human` or `ai`), optional `positionId`, optional `userId` for a human profile, and optional AI `provider` / `modelName` / `notes`. AI profiles cannot be linked to human login accounts. Planned profiles do not activate an agent or grant external access.
 
 The group-management interface is an initial read/registry milestone. Department CRUD, reporting-line editing, AI assignment activation, approvals, goal management and report submission screens are not yet implemented. Do not activate agents or use the new tables for production approvals until those workflows and tests are completed.
+
+## Lead Manager, reports and exports (summary)
+Staff (`/api/admin`, permission checked on the server): `lm/workspaces` (list, create, patch, settings), `.../credentials` (list, create, regenerate, revoke), `.../integration-logs`, `.../snippet`, `.../webhooks` (+ test, deliveries), `.../leads` (list, patch, notes), `lm/reports`, `.../exports` (request, list, download). `leads/:id/convert` accepts `linkToClientId`, `createNew` and an optional `project`.
+Client portal (`/api/portal`, own workspace only): `lm/workspace`, `lm/leads` (+ detail, patch, notes), `lm/integration` (read only), `lm/report`, `lm/exports` (request, list, download).
+Public: `POST /api/lm/intake` with `Authorization: Bearer jdlm_...`. Full details and examples: `LEAD_MANAGER_DESIGN.md`.
+Reporting from products: `POST /api/integrations/metrics` with a `jdw_...` key (four aggregate numbers).
+
+## Activity log (audit.read)
+`GET /api/admin/audit-logs` returns `{ logs, total, page, pageSize }`, newest first, 25 per page (up to 100). Filters (all optional): `from`, `to` (Indian days, inclusive), `action` (starts with, any case), `entity`, `userId`, `q` (action, item or person's email), `page`, `pageSize`. `GET /api/admin/audit-logs/choices` lists the recorded actions and people for the filter boxes. Read only: the log cannot be edited or deleted from the app.
+
+## Business units (reports and departments)
+`GET /api/admin/business-units` (any signed-in staff, names only). Departments accept and return `businessUnitId` (set, change or clear with `null`). `businessUnitId=<id>` or `none` (not assigned) filters `dashboard/finance`, `reports/finance`, `reports/sales` and `reports/outstanding`. `GET /api/admin/reports/finance/by-unit?from=&to=` returns one row per business unit plus "Not assigned" and the overall figures; the rows add up to the overall totals (tested).
+
+## System Settings, Documents, Marketing (all under /api/admin, staff only, state-changing calls need an allowed Origin)
+- `GET /settings` (any staff), `PATCH /settings` and `GET /settings/status` (`settings.manage`). Only the keys `company.*` and `finance.*` listed in `apps/api/src/admin/settings.ts` are accepted; unknown keys are refused.
+- `GET /documents` (`documents.read`; restricted documents only for `documents.manage`), `GET /documents/:id`, `GET /documents/:id/download?version=` (attachment, logged), `POST /documents?title&category&access&clientId&description&filename` with the file as the raw request body, `POST /documents/:id/versions?filename=`, `PATCH /documents/:id` (`documents.manage`). Limits: 5 MB, types pdf png jpg jpeg docx xlsx pptx txt csv, content checked against type; 413, 400 or 507 (storage full) on refusal. There is no delete.
+- `GET /marketing/campaigns`, `GET /marketing/campaigns/:id`, `GET /marketing/acquisition?from&to`, `GET /marketing/content`, `GET /marketing/seo` (`marketing.read`; money fields only with `finance.read`). `POST|PATCH /marketing/campaigns`, `POST|PATCH /marketing/content`, `POST|DELETE /marketing/seo` (`marketing.manage`). `PUT /marketing/expenses/:id/campaign` and `GET /marketing/unlinked-expenses` need `marketing.manage` and `finance.write` or `finance.read`.
+
+## Recruitment and Attendance (under /api/admin)
+- Recruitment, founder only (`recruitment.read` / `recruitment.manage`): `GET|POST /recruitment/openings`, `PATCH /recruitment/openings/:id`, `GET /recruitment/options`, `GET|POST /recruitment/candidates`, `GET|PATCH|DELETE /recruitment/candidates/:id`, `POST /recruitment/candidates/:id/stage` (never to `hired`), `POST /recruitment/candidates/:id/hire` (Offer stage only; creates a planned workforce profile), `GET /recruitment/onboarding/:profileId`, `PATCH /recruitment/onboarding/items/:id`.
+- Attendance: `GET /attendance/me?month=`, `POST /attendance/check-in`, `POST /attendance/check-out` (`attendance.self`, own profile only). Founder (`attendance.manage`): `GET /attendance/summary?month=`, `GET /attendance/person/:profileId?month=`, `PUT /attendance/person/:profileId/:date` (times as HH:MM Indian time; not in the future).
+
+## AI providers and company tasks (under /api/admin)
+- `GET /ai-providers`, `PATCH /ai-providers/:provider` (`enabled`, `defaultModel`, `monthlyLimit`, `displayName` for `other` only), `PUT /ai-providers/:provider/key` (`{apiKey}`; 503 until `LM_ENCRYPTION_KEY` is set), `DELETE /ai-providers/:provider/key`. All need `ai_providers.manage`. No response ever contains a key.
+- `GET /tasks/overview?status=open|todo|in_progress|done&priority&assignee=me|none|<user id>&projectId&businessUnitId&overdue=1&q` (`projects.read`): tasks from active projects (max 300), company `summary`, and per-person `workload`. Changes still go through `PATCH /tasks/:id` (`projects.write`).

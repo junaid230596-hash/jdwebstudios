@@ -9,10 +9,12 @@ admin="${PG_ADMIN_URL:-postgres://postgres@localhost:5433/postgres}"
 db="jdws_e2e_$(date +%s)"; base="${admin%/*}"; pids=()
 cleanup() {
   for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
+  pkill -f '[s]rc/server.ts' 2>/dev/null; pkill -f '[s]erve-static' 2>/dev/null   # the API and file servers started through npx/tsx keep running unless stopped by name
   psql "$admin" -qc "drop database if exists $db with (force)" >/dev/null 2>&1
   node infrastructure/deployment/generate-static-config.mjs >/dev/null   # put the production headers back
   echo "Cleaned up. (Rebuild the front ends with VITE_API_URL before deploying.)"
 }
+pkill -f '[s]rc/server.ts' 2>/dev/null; pkill -f '[s]erve-static' 2>/dev/null; sleep 1
 trap cleanup EXIT
 psql "$admin" -qc "create database $db" || exit 1
 export DATABASE_URL="$base/$db" DATABASE_SSL=false NODE_ENV=development

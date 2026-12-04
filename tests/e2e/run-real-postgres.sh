@@ -11,7 +11,7 @@ if command -v pg_ctlcluster >/dev/null && [ -z "${TEST_DATABASE_URL:-}" ]; then
   export TEST_DATABASE_URL=postgres://jdws:jdws_test_pw@localhost:5432/postgres
 fi
 : "${TEST_DATABASE_URL:?set TEST_DATABASE_URL}"
-cleanup() { psql "$TEST_DATABASE_URL" -Atc "select datname from pg_database where datname ~ '^(t_[0-9]+_[0-9]+|jdws_tpl_[0-9]+)$'" | while read -r d; do psql "$TEST_DATABASE_URL" -qc "DROP DATABASE IF EXISTS $d WITH (FORCE)" >/dev/null 2>&1; done; }
+cleanup() { psql "$TEST_DATABASE_URL" -Atc "select datname from pg_database where datname ~ '^(t_[0-9]+_[a-z0-9]+_[0-9]+|jdws_tpl_[0-9]+_[a-z0-9]+|t_[0-9]+_[0-9]+|jdws_tpl_[0-9]+)$'" | while read -r d; do psql "$TEST_DATABASE_URL" -qc "DROP DATABASE IF EXISTS $d WITH (FORCE)" >/dev/null 2>&1; done; }
 cleanup; psql "$TEST_DATABASE_URL" -Atc "select 'PostgreSQL ' || current_setting('server_version')"
 (cd apps/api && npx vitest run --reporter=default 2>&1 | tee /tmp/real-pg-tests.log | grep -E "Test Files|Tests |FAIL|×"); status=${PIPESTATUS[0]}
 cleanup; exit "$status"

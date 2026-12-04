@@ -47,3 +47,11 @@ npm run reset-password:prod                # last-resort password reset
 node infrastructure/deployment/predeploy-check.mjs
 infrastructure/deployment/verify-live.sh   # after every deploy
 ```
+
+## Lead Manager runbook
+- **A client says leads stopped arriving:** workspace page, Integration activity: look for refused, rate limited or spam entries; check the workspace is not paused; check the key is active (replacing a key stops the old one at once); check the website's address is in Allowed websites for browser keys.
+- **Replace a key:** workspace page, Regenerate, send the new key to the client's developer, never by chat or email in the clear if you can avoid it.
+- **Webhook failing:** workspace page shows the status; "Send test" shows the reason; after 10 failures in a row it is switched off; turn it on after the client fixes their endpoint.
+- **Queued emails:** with no email provider they wait and expire after 7 days. Check with `select status, count(*) from lm_outbox group by 1;`.
+- **Export waiting:** the founder approves under Governance; approved files expire 48 hours after approval.
+- **Blinxot numbers in HQ:** run `npm run hq:report -- --dry-run` in Blinxot to see what would be sent.

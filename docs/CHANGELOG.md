@@ -1,5 +1,22 @@
 # Changelog
 
+## HQ modules: AI provider settings and company-wide Tasks (migration 017)
+- **AI providers** (`/ai-providers`, founder only): OpenAI, Anthropic and one custom provider, each with an on/off switch, default model and a recorded monthly limit. API keys are encrypted (AES-256-GCM) and can only be set or removed; the API never returns a key, only the last four characters. A provider cannot be switched on without a key, and removing the key switches it off. The rule that AI assistants need human approval for sensitive actions is shown and cannot be turned off. Nothing calls any provider yet, so keys are untested and limits are not enforced; System Settings reports this honestly.
+- **Tasks** (`/tasks`): every task in every active project with company totals (open, overdue, due in 7 days, unassigned, done), filters (status, priority, person, overdue, search), a workload list per person, and quick status and assignee changes for people who can edit projects. Tasks are still created inside projects.
+- Tests: new `aiproviders` (6) and `tasksview` (4) suites.
+
+## HQ modules: Recruitment and Attendance (migration 016)
+- **Recruitment** (`/recruitment`, founder only): openings (department, position, headcount), candidates with a required "agreed that we keep their details" tick, duplicate-email protection, stages with history, and a **Hire** step that is only possible from the Offer stage. Hiring creates a *planned* workforce profile and an onboarding checklist; it never creates a login, role or access. Candidate details can be erased (not for hired people); the activity log records ids only, never names or emails.
+- **Attendance** (`/attendance`): staff with an active, linked workforce profile check in and out for themselves (once per day, Indian time, optional "working remotely") and see only their own days. The founder sees a monthly summary of everyone and can record or correct any day, including for people without a login. No payroll, leave balances or location tracking.
+- Tests: new `recruitment` (7) and `attendance` (6) suites; a bug caught by them (saving a day without clock times) was fixed before release.
+
+## HQ modules: System Settings, Documents, Marketing (migrations 013 to 015)
+- **System Settings** (`/settings`, founder only to change): company name and contact details, default currency, payment terms and invoice note, plus a read-only "what is connected" panel (email and AI show as not connected). Only a fixed list of non-secret keys can be saved; secrets stay in server environment variables. Saving writes the changed key names (not values) to the activity log. Staff can read the settings; the settings are stored and shown, but existing invoices do not yet use them automatically.
+- **Documents** (`/documents`): categories, "all staff" or "restricted" access, optional client link, search, upload, version history and download. Files live in PostgreSQL; 9 file types, 5 MB per file, 250 MB total; content is checked against the file type, downloads are attachments with `nosniff`, and every download is logged. Documents are archived, never deleted.
+- **Marketing** (`/marketing`): campaigns (channel, dates, budget, business unit, optional tracking source), lead counts taken from real leads whose source equals the tracking source, spend taken from real expenses the founder links to a campaign, lead sources by period, a planning-only content calendar and hand-entered search positions. Nothing connects to an ad platform, social network or search engine.
+- Mobile menu ("More") now also lists Governance, Marketing, Documents and Settings.
+- Tests: new `settings`, `documents` and `marketing` suites; the route-permission matrix now lists the one deliberately staff-readable settings route.
+
 ## Company website merged
 - `apps/company-website` now holds the original static JD Web Studios site (design, copy, demo pages, blog, SEO files) instead of the placeholder React site. It builds as a plain multi-page Vite site (`npm run build -w @jdws/company-website`).
 - The contact form now sends to the project's own lead API (`POST /api/leads`, source `website-contact`) instead of EmailJS, so enquiries land in JD Central. A consent checkbox was added because the API requires it. Business, budget and timeline are added to the enquiry message.

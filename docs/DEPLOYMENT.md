@@ -110,3 +110,38 @@ Honest risks of production at home: power or internet cuts take the portal and t
 ## What has been verified (and what has not)
 Verified here, against real PostgreSQL 16 and real browsers: all migrations from empty; the compiled production API refusing unsafe settings, starting with safe ones, sending Secure cookies, logging without secrets, shutting down cleanly; the production-only install used by the container; cross-origin sign-in, forms and CSV download between three apps on different origins with the Content-Security-Policy applied (no violations); backup, checksum, restore, refusal to overwrite and refusal of a damaged file, and a full restore that matched every table; the pre-deploy checks; the 33 live checks against local servers.
 Not verified: anything on your real domain, Cloudflare, Neon or Railway; Docker and the tunnel; the backup workflow; email (none configured); how the free plans behave under real traffic.
+
+## Release 2: Lead Manager, reports, webhooks, new website (migrations 009 to 012)
+Do this on **staging first** (a second Neon database or branch, a second Railway service, a Cloudflare Pages preview), then repeat on production only after the founder approves.
+1. **Back up.** Run `infrastructure/backup/backup.sh`, check the file and its checksum exist. The backup, restore, refusal-on-non-empty and damaged-file cases were rehearsed on real PostgreSQL 16 (see `REAL_POSTGRES_VERIFICATION.md`).
+2. **New API settings** (Railway variables):
+| Variable | Value |
+|---|---|
+| `LM_ENCRYPTION_KEY` | 64 hex characters. Create with `openssl rand -hex 32`. Store it in your password manager. Needed for Lead Manager webhooks; without it, adding a webhook answers "not set up" (503). If you lose it, delete and re-create each webhook (the old signing secrets cannot be recovered). Do not change it later without re-creating webhooks |
+| `API_PUBLIC_URL` | `https://api.jdwebstudios.com` (shown in the developer instructions) |
+No email provider is connected: reminder and notification emails stay queued and expire after 7 days. Decide on a provider before relying on them.
+3. **Migrate:** `npm run migrate:prod` applies `009_lead_manager.sql`, `010_lead_manager_delivery.sql`, `011_lead_manager_exports.sql`, `012_departments_business_units.sql`. All four only add tables, columns and permissions (012 also links the three seeded service departments to the agency business unit).
+4. **Deploy the API.** It now runs a small background worker (every minute): sends due webhooks, queues follow-up and stale-lead emails, sends queued email when a provider exists. If the host puts the API to sleep, webhooks and reminders wait until it wakes.
+5. **Deploy the three front ends.** The website needs the real API address when it is built: `VITE_API_URL=https://api.jdwebstudios.com`. Regenerate the headers with the same address (`API_ORIGIN=https://api.jdwebstudios.com node infrastructure/deployment/generate-static-config.mjs`) so the security policy allows the contact form. The website now serves its own fonts (nothing from Google) and no inline styles; fonts are cached for a year.
+6. **Check after deploying** (staging, then production): `infrastructure/deployment/verify-live.sh`; on the website, press Accept on the cookie banner and confirm analytics still loads and Decline loads nothing; send a test message through the contact form and see the lead in JD Central; open a few pages with the browser console open and confirm no "Content Security Policy" errors; sign in to JD Central and the portal and open Lead Manager.
+7. **Blinxot to HQ numbers (optional):** in JD HQ create the reporting key (Products, Blinxot), then follow Blinxot's `docs/HQ-REPORTING.md`.
+
+### Rolling back this release
+- **Website and front ends:** Cloudflare Pages, Deployments, choose the previous one.
+- **API:** Railway, redeploy the previous deployment. The previous API works with the new database because migrations 009 to 011 only add things.
+- **Database:** there are no "down" scripts. Either leave the new tables in place unused (safe), or restore the pre-release backup into a **new** database (`restore.sh` refuses a non-empty one) and point the API at it; data created after the backup is lost, so export anything important first.
+- **Webhooks and emails:** turn a webhook off on the workspace page; stop the Blinxot report by removing its schedule.
+
+## Release 3: System Settings, Documents, Marketing, Recruitment, Attendance, AI providers, Tasks view (migrations 013 to 017)
+Staging first, then production only after the founder approves. These numbers are JD Central's own and are separate from Blinxot's (Blinxot's migration 015 is a different database).
+1. **Back up** with `infrastructure/backup/backup.sh` and check the file and checksum exist.
+2. **Migrate:** `npm run migrate:prod` applies `013_system_settings.sql` (one table, one permission), `014_documents.sql` (two tables, two permissions) and `015_marketing.sql` (four tables, two permissions, and one new nullable column `expenses.campaign_id`). `016_recruitment_attendance.sql` adds eight tables for openings, candidates, onboarding and attendance, and four permissions (`recruitment.read`, `recruitment.manage`, `attendance.self`, `attendance.manage`). `017_ai_providers.sql` adds one table (`ai_provider_settings`, three seeded rows, all off and keyless) and permission `ai_providers.manage` (founder). The company-wide Tasks view needs no migration. All are additive; no existing row changes. The founder role receives every new permission; other staff roles receive only `documents.read` and `attendance.self`, and Sales and Department manager also receive `marketing.read`.
+3. **Deploy the API, then JD Central.** No new environment variables.
+4. **Check:** sign in as the founder; open Settings, Documents and Marketing; upload a small PDF and download it; as a Sales account confirm Settings is not in the menu and a restricted document is invisible.
+5. **Attendance and recruitment:** attendance only works for people whose login is linked to an ACTIVE human workforce profile (Group, Workforce). Link your own account first, then check in once. Recruitment is founder-only.
+6. **AI provider keys:** keys can only be saved when `LM_ENCRYPTION_KEY` is set (64 hex characters, the same variable the Lead Manager webhooks use; generate with `openssl rand -hex 32`). **Do not change or lose this key afterwards:** saved keys and webhook secrets cannot be decrypted without it, and you would have to enter them again. Keep a copy in your password manager.
+7. **Storage note:** documents are stored inside PostgreSQL (5 MB per file, 250 MB total cap enforced by the API). On a free Neon database (0.5 GB) this leaves room for everything else; move files to object storage if you need much more.
+Rollback: the previous API works with the new database (the migrations only add things). The new tables can stay unused. Restore from the backup into a new database only if you must remove them.
+
+### Staging
+A step-by-step staging setup (separate Neon project, Railway `staging` environment, three Cloudflare Pages projects under `staging-*.jdwebstudios.com`) is in `STAGING.md`. Use the same domain family for staging as for production, or sign-in will not work (the session cookie is same-site only).

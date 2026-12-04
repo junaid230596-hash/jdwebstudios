@@ -34,7 +34,7 @@ with sync_playwright() as p:
     sam.goto(A+'/leads'); sam.wait_for_selector('text=Meera Joshi')
     say(f'Founder adds Sam (sales) and gives a reset link; Sam sets a password and signs in. Sam sees Leads but not Invoices ("{denied}"); Team/Invoices absent from nav: {"Team" not in nav and "Invoices" not in nav}')
     # --- 4 convert, proposal, project, task
-    adm.goto(A+'/leads'); adm.click('text=Meera Joshi'); adm.wait_for_selector('h1:has-text("Meera Joshi")'); adm.once('dialog', lambda d: d.accept()); adm.click('button:has-text("Convert to client")'); adm.wait_for_selector('h1:has-text("Meera Joshi")'); adm.wait_for_url('**/clients/*'); cid=adm.url.rsplit('/',1)[1]
+    adm.goto(A+'/leads'); adm.click('text=Meera Joshi'); adm.wait_for_selector('h1:has-text("Meera Joshi")'); adm.click('button:has-text("Convert to client")'); adm.click('[role=group][aria-label="Convert to client"] button:has-text("Convert")'); adm.wait_for_url('**/clients/*'); cid=adm.url.rsplit('/',1)[1]
     say(f'Lead converted to client #{cid}; lead is now Won with a link to the client record')
     adm.goto(A+'/proposals'); adm.click('text=New proposal'); adm.select_option('#clientId', index=1); adm.fill('#title','Website with online ordering'); adm.fill('#amount','50000'); adm.click('button:has-text("Save proposal")'); adm.wait_for_selector('text=PRO-0001'); adm.select_option('[aria-label="Status of PRO-0001"]','sent')
     adm.goto(A+'/projects'); adm.click('text=New project'); adm.select_option('#clientId', index=1); adm.fill('#name','Joshi Sweets website'); adm.select_option('#status','active'); adm.select_option('#divisionId', label='Web Development'); adm.fill('#internalNotes','INTERNAL: client is slow to send photos'); adm.click('button:has-text("Create project")'); adm.wait_for_selector('h1:has-text("Joshi Sweets website")')
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     adm.goto(A+'/products'); adm.wait_for_selector('text=Blinxot'); pt=adm.inner_text('main')
     adm.click('text=Add product'); adm.fill('#name','Taskly'); adm.fill('#brand','Taskly'); adm.select_option('#status','beta'); adm.fill('#websiteUrl','https://taskly.example'); adm.check('input[name=isPublic]'); adm.click('button:has-text("Add product")'); adm.wait_for_selector('h1:has-text("Taskly")')
     adm.click('button:has-text("Create key")'); adm.wait_for_selector('[data-testid=new-key]'); key=adm.inner_text('[data-testid=new-key]').strip(); code=curl('/api/integrations/metrics', key, {'totalAccounts':5,'activeAccounts':4})
-    site.goto(W+'/products'); site.wait_for_selector('h2:has-text("Taskly")'); pub=site.inner_text('main')
+    site.goto(W+'/products.html'); site.wait_for_selector('h2:has-text("Taskly")'); pub=site.inner_text('#productsList')
     say(f'Blinxot listed as In development and Unlisted ({"In development" in pt and "Unlisted" in pt}); Taskly published; its key reports numbers (HTTP {code}); public Products page shows Taskly (Beta) and not Blinxot: {"Beta" in pub and "Blinxot" not in pub}')
     # --- 10 boundaries and sign-out
     sam.goto(A+'/team'); sam.wait_for_selector('[role=alert]'); say('Sam (sales) opening Team by URL: refused: '+sam.inner_text('[role=alert]'))
