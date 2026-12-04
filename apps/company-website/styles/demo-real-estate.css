@@ -1,0 +1,5 @@
+@import './demo.css';
+@font-face{font-family:'Libre Baskerville';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/libre-baskerville-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#1B2430;--muted:#5C6675;--border:#E1E6EE;--primary:#A9822F;--accent:#A9822F;--bg:#F7F8FB;--surface-2:#ECEFF5;--white:#fff;--font-display:'Libre Baskerville',sans-serif;--font-body:'Inter',sans-serif;}
+.eyebrow,.listing-price{color:#80601a;}
+.btn-primary{background:#80601a;}

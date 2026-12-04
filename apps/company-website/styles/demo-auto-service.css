@@ -1,0 +1,4 @@
+@import './demo.css';
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#1A1A1A;--muted:#6B6B6B;--border:#E3E3E3;--primary:#C81E1E;--accent:#C81E1E;--bg:#F5F5F3;--surface-2:#EAEAE6;--white:#fff;--font-display:'Barlow Condensed',sans-serif;--font-body:'Inter',sans-serif;}

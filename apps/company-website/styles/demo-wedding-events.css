@@ -1,0 +1,6 @@
+@import './demo.css';
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/cormorant-garamond-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#382A2A;--muted:#8A7472;--border:#F0E1DE;--primary:#A9536B;--accent:#A9536B;--bg:#FCF7F5;--surface-2:#F6E9E6;--white:#fff;--font-display:'Cormorant Garamond',sans-serif;--font-body:'Inter',sans-serif;}
+.eyebrow{color:#93405a;}
+:root{--muted:#6f5b59;}

@@ -1,0 +1,22 @@
+@import './demo.css';
+@import './demo-dark.css';
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/space-grotesk-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/space-grotesk-latin-700-normal.woff2') format('woff2');}
+:root{
+  --ink:#EDEDED; --muted:#8F8F8F; --border:#232323; --primary:#EDEDED; --accent:#EDEDED;
+  --bg:#0A0A0A; --surface2:#141414; --white:#0A0A0A;
+  --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif;
+}
+.prism-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; perspective:1200px; }
+@media (max-width:760px){ .prism-grid{ grid-template-columns:1fr 1fr; } }
+@media (max-width:480px){ .prism-grid{ grid-template-columns:1fr; } }
+.prism-tile{
+  aspect-ratio:3/4; border-radius:10px; position:relative; overflow:hidden;
+  background:linear-gradient(155deg,#1E1E1E,#0A0A0A);
+  border:1px solid var(--border);
+  transform-style:preserve-3d; transition:transform .35s ease, box-shadow .35s ease;
+}
+.prism-tile:hover{ transform:rotateY(8deg) rotateX(-4deg) scale(1.03); box-shadow:0 24px 50px -20px rgba(0,0,0,.7); }
+.prism-tile .frame{ position:absolute; inset:14px; border:1px solid rgba(255,255,255,.14); }
+.prism-tile .num{ position:absolute; bottom:12px; left:14px; font-family:'Space Grotesk',sans-serif; font-size:.78rem; letter-spacing:.08em; color:rgba(255,255,255,.55); }
+@media (prefers-reduced-motion:reduce){ .prism-tile{ transition:none; } .prism-tile:hover{ transform:none; } }

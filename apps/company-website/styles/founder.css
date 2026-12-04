@@ -1,0 +1,7 @@
+@import './site.css';
+/* Founder page additions */
+.founder-avatar{ aspect-ratio:4/3; border-radius:18px; background:linear-gradient(150deg, var(--ink-2), #2C4270); box-shadow:var(--shadow-lg); display:flex; align-items:center; justify-content:center; }
+.founder-avatar .initials{ font-family:var(--font-display); font-weight:700; font-size:4.2rem; color:rgba(255,255,255,0.92); letter-spacing:0.02em; }
+.exp-list{ list-style:none; margin:16px 0 0; padding:0; }
+.exp-list li{ font-size:0.92rem; padding:9px 0; border-top:1px solid var(--border); color:var(--muted); }
+.exp-list li:first-child{ border-top:none; }

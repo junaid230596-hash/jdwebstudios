@@ -1,0 +1,7 @@
+@import './demo.css';
+@font-face{font-family:'Poppins';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/poppins-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/poppins-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#241C15;--muted:#6B6157;--border:#EDE2D3;--primary:#D9491A;--accent:#D9491A;--bg:#FBF6EF;--surface-2:#F3E8D8;--white:#fff;--font-display:'Poppins',sans-serif;--font-body:'Inter',sans-serif;}
+.eyebrow{color:#b53a12;}
+.btn-primary{background:#c2410f;}
+.shop-tag{background:#c2410f;}

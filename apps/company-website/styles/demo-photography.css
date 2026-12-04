@@ -1,0 +1,5 @@
+@import './demo.css';
+@import './demo-dark.css';
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/space-grotesk-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/space-grotesk-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#F2F2F2;--muted:#9A9A9A;--border:#2A2A2A;--primary:#F2F2F2;--accent:#F2F2F2;--bg:#0C0C0C;--surface-2:#161616;--white:#0C0C0C;--font-display:'Space Grotesk',sans-serif;--font-body:'Inter',sans-serif;}

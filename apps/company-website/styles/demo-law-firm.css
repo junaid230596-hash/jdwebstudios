@@ -1,0 +1,4 @@
+@import './demo.css';
+@font-face{font-family:'Libre Baskerville';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/libre-baskerville-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#1C2230;--muted:#5C6472;--border:#DDE1EA;--primary:#6B1F2A;--accent:#6B1F2A;--bg:#F7F8FA;--surface-2:#ECEEF3;--white:#fff;--font-display:'Libre Baskerville',sans-serif;--font-body:'Inter',sans-serif;}
+.numbered-row .n{color:#767676;}

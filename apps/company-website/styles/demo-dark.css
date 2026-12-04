@@ -1,0 +1,17 @@
+/* Corrections for the dark concept sites. The shared demo styles assume a light page (white surfaces, white text on dark blocks);
+   on a dark theme the "ink" colour is light, so those blocks came out light-on-light and unreadable. */
+:root{--surface:var(--bg);--surface-2:var(--surface2,#1a1a1a);}
+.demo-banner{background:var(--surface-2);color:var(--ink);border-bottom:1px solid var(--border);}
+.demo-banner a{color:var(--ink);}
+header.site{background:color-mix(in srgb,var(--bg) 92%,transparent);}
+.btn-primary{color:var(--bg);}
+.hero-visual .stat{background:var(--surface-2);color:var(--ink);}
+.section-dark,.cta-band{background:var(--surface-2);color:var(--ink);}
+.section-dark h2,.cta-band h2{color:var(--ink);}
+.section-dark p,.cta-band p{color:var(--muted);}
+footer.demo{background:var(--surface-2);color:var(--muted);}
+footer.demo a{color:var(--ink);}
+.tt-cell.head{background:var(--surface-2);color:var(--ink);}
+.tt-cell.active,.day-pill.active,.shop-tag,.t-step .t-num{color:var(--bg);}
+.time-slot.active{background:var(--accent);color:var(--bg);border-color:var(--accent);}
+.quote-by{color:var(--muted);}

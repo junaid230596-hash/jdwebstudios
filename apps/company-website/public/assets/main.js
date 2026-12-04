@@ -34,7 +34,11 @@ var CONFIG = {
 
     var GA_MEASUREMENT_ID = 'G-1TNSMMZQ70';
 
+    // Analytics runs only on the real website addresses, so staging, preview and local copies never add visits to the real numbers.
+    var ANALYTICS_HOSTS = ['jdwebstudios.com', 'www.jdwebstudios.com'];
+
     function loadAnalyticsIfConsented(){
+      if(ANALYTICS_HOSTS.indexOf(location.hostname) === -1) return;
       if(localStorage.getItem(KEY) !== 'accepted') return;
       if(window.__gaLoaded) return; // don't load twice on the same page
       window.__gaLoaded = true;

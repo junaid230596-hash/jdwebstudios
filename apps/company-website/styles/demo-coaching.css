@@ -1,0 +1,6 @@
+@import './demo.css';
+@font-face{font-family:'Sora';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/sora-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Sora';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/sora-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#2A1B0E;--muted:#7A6650;--border:#F1DFC4;--primary:#D97B29;--accent:#D97B29;--bg:#FEFAF3;--surface-2:#FBF0DD;--white:#fff;--font-display:'Sora',sans-serif;--font-body:'Inter',sans-serif;}
+.eyebrow{color:#a8530f;}
+.btn-primary{background:#b85a14;}

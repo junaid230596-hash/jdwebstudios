@@ -1,0 +1,6 @@
+@import './demo.css';
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/fraunces-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/fraunces-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#3A2A1D;--muted:#8A7460;--border:#F0E3D0;--primary:#B5793A;--accent:#B5793A;--bg:#FDF8F1;--surface-2:#F7EBDA;--white:#fff;--font-display:'Fraunces',sans-serif;--font-body:'Inter',sans-serif;}
+.eyebrow{color:#8a5522;}
+:root{--muted:#6b5847;}

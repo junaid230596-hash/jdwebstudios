@@ -1,0 +1,5 @@
+@import './demo.css';
+@import './demo-dark.css';
+@font-face{font-family:'Playfair Display';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/playfair-display-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Playfair Display';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/playfair-display-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#F4EDE1;--muted:#C9BBA2;--border:#3A2E22;--primary:#C9A24B;--accent:#C9A24B;--bg:#1C1712;--surface-2:#241D16;--white:#1C1712;--font-display:'Playfair Display',sans-serif;--font-body:'Inter',sans-serif;}

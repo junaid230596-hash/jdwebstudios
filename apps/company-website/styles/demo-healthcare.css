@@ -1,0 +1,6 @@
+@import './demo.css';
+@font-face{font-family:'Manrope';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/manrope-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/manrope-latin-700-normal.woff2') format('woff2');}
+:root{--ink:#122A2E;--muted:#5B7278;--border:#DCEDEB;--primary:#0E7C7B;--accent:#0E7C7B;--bg:#F5FBFA;--surface-2:#E7F4F2;--white:#fff;--font-display:'Manrope',sans-serif;--font-body:'Inter',sans-serif;}
+.eyebrow{color:#0b6665;}
+.day-pill.active .dow{color:#fff;}

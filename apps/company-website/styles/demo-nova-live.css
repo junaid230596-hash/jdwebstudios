@@ -1,0 +1,26 @@
+@import './demo.css';
+@import './demo-dark.css';
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/space-grotesk-latin-600-normal.woff2') format('woff2');}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/space-grotesk-latin-700-normal.woff2') format('woff2');}
+:root{
+  --ink:#F2F2F5; --muted:#9A9BA8; --border:#2A2B36; --primary:#7C5CFF; --accent:#7C5CFF;
+  --bg:#0B0B12; --surface2:#15151F; --white:#0B0B12;
+  --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif;
+}
+.event-card{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px;}
+.event-card .when{font-family:'Space Grotesk',sans-serif;color:#B7A9FF;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;}
+.ticket-box{background:var(--surface2);border:1px solid var(--border);border-radius:18px;padding:26px;}
+.tier-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--border);}
+.tier-row:first-child{border-top:none;}
+.tier-name{font-weight:600;}
+.tier-price{color:var(--muted);font-size:.86rem;}
+.qty{display:flex;align-items:center;gap:10px;}
+.qty button{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--ink);font-size:1.1rem;cursor:pointer;}
+.qty span{min-width:18px;text-align:center;font-family:'Space Grotesk',sans-serif;}
+.total-row{display:flex;justify-content:space-between;align-items:center;padding-top:18px;margin-top:6px;border-top:1px solid var(--border);}
+.total-amt{font-family:'Space Grotesk',sans-serif;font-size:1.6rem;font-weight:700;color:#B7A9FF;}
+.qty button{width:44px;height:44px;}
+:root{--muted:#9a9aaa;}
+.btn-primary{color:#fff;background:#6d4dff;}
+:root{--surface-2:#15151f;}
+.eyebrow{color:#a994ff;}
