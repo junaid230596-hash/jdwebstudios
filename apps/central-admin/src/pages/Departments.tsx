@@ -2,33 +2,35 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDate, fmtDateTime, label, money, monthStartIST, todayIST } from '../api';
 import { useAuth } from '../auth';
+import { useBusinessUnits } from '../useBusinessUnits';
 import { Alert, Badge, Card, Field, Spinner, Stat, clientLabel, useClients, useDepartments, useTeam } from '../ui';
 
 export function Departments() {
-  const { can } = useAuth(); const nav = useNavigate();
+  const { can } = useAuth(); const nav = useNavigate(); const units = useBusinessUnits();
   const [data, setData] = useState<any>(null); const [err, setErr] = useState(''); const [adding, setAdding] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => { api('/admin/departments').then(setData).catch((e) => setErr(e.message)); }, []);
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const d = new FormData(e.currentTarget); setErr(''); setBusy(true);
-    try { const r = await api('/admin/departments', { method: 'POST', body: { name: d.get('name'), description: d.get('description') } }); nav(`/departments/${r.id}`); } catch (x) { setErr(x instanceof ApiError ? x.message : 'Could not save.'); }
+    try { const r = await api('/admin/departments', { method: 'POST', body: { name: d.get('name'), description: d.get('description'), businessUnitId: d.get('businessUnitId') || undefined } }); nav(`/departments/${r.id}`); } catch (x) { setErr(x instanceof ApiError ? x.message : 'Could not save.'); }
     setBusy(false);
   }
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-plum">Departments</h1>{can('departments.manage') && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'New department'}</button>}</div>
       {adding && <Card><form className="grid gap-3" onSubmit={add} aria-label="New department"><Field id="name" label="Name"><input id="name" name="name" className="field" required /></Field>
-        <Field id="description" label="What it does"><textarea id="description" name="description" rows={3} className="field" /></Field><button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Create department'}</button></form></Card>}
+        <Field id="description" label="What it does"><textarea id="description" name="description" rows={3} className="field" /></Field>
+        <Field id="bunit" label="Business unit"><select id="bunit" name="businessUnitId" className="field" defaultValue=""><option value="">None (reports show it as Not assigned)</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field><button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Create department'}</button></form></Card>}
       {err && <Alert>{err}</Alert>}
       {!data ? <Spinner /> : <Card>{data.departments.length === 0 ? <p>You are not assigned to a department yet. A founder can add you.</p> :
         <ul className="divide-y divide-plum-100">{data.departments.map((d: any) => (
           <li key={d.id}><Link to={`/departments/${d.id}`} className="block py-3 min-h-14"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{d.name}</span><Badge tone={d.isActive ? 'green' : 'grey'}>{d.isActive ? 'Active' : 'Inactive'}</Badge></div>
-            <p className="text-sm">{d.memberCount} {d.memberCount === 1 ? 'member' : 'members'}{d.description ? ` · ${d.description}` : ''}</p></Link></li>))}</ul>}</Card>}
+            <p className="text-sm">{d.memberCount} {d.memberCount === 1 ? 'member' : 'members'} · {d.businessUnitName ?? 'No business unit'}{d.description ? ` · ${d.description}` : ''}</p></Link></li>))}</ul>}</Card>}
     </div>
   );
 }
 
 export function DepartmentDetail() {
-  const { id } = useParams(); const { can } = useAuth(); const team = useTeam(); const manage = can('departments.manage');
+  const { id } = useParams(); const { can } = useAuth(); const team = useTeam(); const manage = can('departments.manage'); const units = useBusinessUnits();
   const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [from, setFrom] = useState(monthStartIST()); const [to, setTo] = useState(todayIST()); const [sel, setSel] = useState<string[]>([]); const [msg, setMsg] = useState('');
   const load = useCallback(() => api(`/admin/departments/${id}?from=${from}&to=${to}`).then((r) => { setD(r); setSel(r.members.map((m: any) => m.id)); setErr(''); }).catch((e) => setErr(e.message)), [id, from, to]);
   useEffect(() => { load(); }, [load]);
@@ -43,9 +45,10 @@ export function DepartmentDetail() {
       {err && <Alert>{err}</Alert>}{msg && <p role="status" className="rounded-lg bg-[#dff3e4] p-3 font-semibold">{msg}</p>}
       <Card><div className="flex flex-wrap justify-between gap-2"><h1 className="text-3xl font-bold text-plum">{dep.name}</h1><Badge tone={dep.isActive ? 'green' : 'grey'}>{dep.isActive ? 'Active' : 'Inactive'}</Badge></div>
         {dep.description && <p className="mt-2">{dep.description}</p>}
-        {manage && <form className="grid gap-3 mt-4 border-t border-plum-100 pt-4" aria-label="Edit department" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); patch({ name: f.get('name'), description: f.get('description') }); }}>
+        {manage && <form className="grid gap-3 mt-4 border-t border-plum-100 pt-4" aria-label="Edit department" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); patch({ name: f.get('name'), description: f.get('description'), businessUnitId: f.get('businessUnitId') || null }); }}>
           <Field id="dname" label="Name"><input id="dname" name="name" className="field" defaultValue={dep.name} required /></Field>
           <Field id="ddesc" label="Description"><textarea id="ddesc" name="description" rows={2} className="field" defaultValue={dep.description ?? ''} /></Field>
+          <Field id="dunit" label="Business unit"><select id="dunit" name="businessUnitId" className="field" defaultValue={dep.businessUnitId ?? ''}><option value="">None</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
           <div className="flex flex-col sm:flex-row gap-3"><button className="btn btn-primary">Save details</button>
             <button type="button" className="btn btn-ghost text-plum" onClick={() => patch({ isActive: !dep.isActive })}>{dep.isActive ? 'Deactivate' : 'Activate'}</button></div></form>}
       </Card>

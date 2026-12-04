@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, fmtDate, label, money, monthStartIST, todayIST } from '../api';
 import { useAuth } from '../auth';
+import { useBusinessUnits } from '../useBusinessUnits';
 import { Alert, Badge, Card, Field, Spinner, Stat, clientLabel, useClients, useDepartments } from '../ui';
 
 const CATS = ['hosting', 'domains', 'software', 'marketing', 'salaries', 'contractors', 'equipment', 'travel', 'office', 'taxes_fees', 'other'];
@@ -82,19 +83,27 @@ export function Proposals() {
 export function Reports() {
   const { can } = useAuth();
   const [from, setFrom] = useState(monthStartIST()); const [to, setTo] = useState(todayIST());
+  const [unit, setUnit] = useState(''); const units = useBusinessUnits(); const [byUnit, setByUnit] = useState<any>(null);
   const [deps, setDeps] = useState<any>(null); const [fin, setFin] = useState<any>(null); const [sales, setSales] = useState<any>(null); const [out, setOut] = useState<any>(null); const [err, setErr] = useState('');
   useEffect(() => {
-    setErr(''); const q = `from=${from}&to=${to}`;
+    setErr(''); const q = `from=${from}&to=${to}&businessUnitId=${unit}`;
     if (can('finance.read') && can('reports.read')) api(`/admin/reports/finance?${q}`).then(setFin).catch((e) => setErr(e.message)); else setFin(null);
     if (can('finance.read') && can('reports.read')) api(`/admin/reports/departments?${q}`).then(setDeps).catch(() => undefined); else setDeps(null);
     if (can('reports.read')) api(`/admin/reports/sales?${q}`).then(setSales).catch((e) => setErr(e.message)); else setSales(null);
-    if (can('finance.read')) api('/admin/reports/outstanding').then(setOut).catch(() => undefined);
-  }, [from, to]);
+    if (can('finance.read')) api(`/admin/reports/outstanding?businessUnitId=${unit}`).then(setOut).catch(() => undefined);
+    if (can('finance.read') && can('reports.read')) api(`/admin/reports/finance/by-unit?from=${from}&to=${to}`).then(setByUnit).catch(() => undefined); else setByUnit(null);
+  }, [from, to, unit]);
   return (
     <div className="grid gap-4">
       <h1 className="text-3xl font-bold text-plum">Reports</h1>
       <Card className="grid gap-3 sm:grid-cols-2"><Field id="rf" label="From"><input id="rf" type="date" className="field" value={from} onChange={(e) => setFrom(e.target.value)} /></Field><Field id="rt" label="To"><input id="rt" type="date" className="field" value={to} onChange={(e) => setTo(e.target.value)} /></Field></Card>
+      <Card><label htmlFor="runit" className="font-semibold block">Business unit</label><select id="runit" className="field" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">All business units</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}<option value="none">Not assigned</option></select>
+        <p className="text-sm mt-1 text-ink/75">A record belongs to the business unit of its department. Link departments to business units on the Departments page.</p></Card>
       {err && <Alert>{err}</Alert>}
+      {byUnit && <Card><h2 className="text-xl font-bold text-plum mb-2">By business unit</h2><ul className="divide-y divide-plum-100" aria-label="Money by business unit">{byUnit.rows.map((x: any) => (
+        <li key={x.businessUnit.id ?? 'none'} className="py-3"><p className="font-semibold">{x.businessUnit.name}</p><p className="text-sm">Invoiced {money(x.figures.invoiced)} · Collected {money(x.figures.collected)} · Expenses {money(x.figures.expenses)} · Owed {money(x.figures.outstandingReceivables)} · Profit estimate {money(x.figures.profitEstimate)}</p></li>))}
+        <li className="py-3"><p className="font-semibold">All together</p><p className="text-sm">Invoiced {money(byUnit.overall.invoiced)} · Collected {money(byUnit.overall.collected)} · Expenses {money(byUnit.overall.expenses)} · Owed {money(byUnit.overall.outstandingReceivables)} · Profit estimate {money(byUnit.overall.profitEstimate)}</p></li></ul>
+        <p className="text-sm mt-2 text-ink/75">{byUnit.note}</p></Card>}
       {fin && <>
         <p className="font-semibold">Money report for {fmtDate(fin.range.from)} to {fmtDate(fin.range.to)}</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -126,7 +135,7 @@ export function Reports() {
 
 export function More() {
   const { can } = useAuth();
-  const links = [['/team', 'Team', can('users.manage')], ['/support', 'Support', can('support.read')], ['/departments', 'Departments', true], ['/products', 'Products', can('products.manage')], ['/recurring', 'Recurring services', can('finance.read')], ['/pipeline', 'Pipeline', can('leads.read')], ['/lead-manager', 'Lead Manager', can('leadmanager.read')], ['/clients', 'Clients', can('clients.read')], ['/proposals', 'Proposals', can('proposals.read')], ['/invoices', 'Invoices', can('finance.read')],
-    ['/expenses', 'Expenses', can('finance.read')], ['/reports', 'Reports', can('reports.read') || can('finance.read')], ['/group', 'JD Group', can('group_reports.read')]] as const;
+  const links = [['/team', 'Team', can('users.manage')], ['/support', 'Support', can('support.read')], ['/departments', 'Departments', true], ['/products', 'Products', can('products.manage')], ['/recurring', 'Recurring services', can('finance.read')], ['/pipeline', 'Pipeline', can('leads.read')], ['/lead-manager', 'Lead Manager', can('leadmanager.read')], ['/activity', 'Activity log', can('audit.read')], ['/clients', 'Clients', can('clients.read')], ['/proposals', 'Proposals', can('proposals.read')], ['/invoices', 'Invoices', can('finance.read')],
+    ['/expenses', 'Expenses', can('finance.read')], ['/reports', 'Reports', can('reports.read') || can('finance.read')], ['/group', 'JD Group', can('group_reports.read')], ['/governance', 'Governance', can('group_reports.read')], ['/tasks', 'Tasks', can('projects.read')], ['/ai-providers', 'AI providers', can('ai_providers.manage')], ['/recruitment', 'Recruitment', can('recruitment.read')], ['/attendance', 'Attendance', can('attendance.self') || can('attendance.manage')], ['/marketing', 'Marketing', can('marketing.read')], ['/documents', 'Documents', can('documents.read')], ['/settings', 'Settings', can('settings.manage')]] as const;
   return <div className="grid gap-3"><h1 className="text-3xl font-bold text-plum">More</h1>{links.filter((l) => l[2]).map(([to, t]) => <Link key={to} to={to} className="btn btn-ghost text-plum justify-start">{t}</Link>)}</div>;
 }

@@ -28,7 +28,7 @@ function Shell() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AuthProvider><Routes>
+  <StrictMode><BrowserRouter><AuthProvider><Routes>
     <Route path="/login" element={<Login />} /><Route path="/invite" element={<Invite />} /><Route path="/reset-password" element={<ResetPassword />} />
     <Route element={<Shell />}>
       <Route index element={<Home />} /><Route path="projects" element={<Projects />} /><Route path="projects/:id" element={<ProjectDetail />} />

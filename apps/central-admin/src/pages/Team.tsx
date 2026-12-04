@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, fmtDateTime, label } from '../api';
 import { useAuth } from '../auth';
@@ -11,7 +12,7 @@ export default function Team() {
   const [link, setLink] = useState<{ text: string; who: string } | null>(null); const [showLogs, setShowLogs] = useState(false);
   const load = useCallback(() => api('/admin/users').then((r) => { setD(r); setErr(''); }).catch((e) => setErr(e.message)), []);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { if (showLogs && can('audit.read')) api('/admin/audit-logs').then((r) => setLogs(r.logs)).catch((e) => setErr(e.message)); }, [showLogs]);
+  useEffect(() => { if (showLogs && can('audit.read')) api('/admin/audit-logs?pageSize=100').then((r) => setLogs(r.logs)).catch((e) => setErr(e.message)); }, [showLogs]);
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); } catch (x) { setErr(x instanceof ApiError ? x.message : 'Action failed.'); } };
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = e.currentTarget; const f = new FormData(form); setErr(''); setBusy(true);
@@ -43,7 +44,7 @@ export default function Team() {
       {can('audit.read') && <Card><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold text-plum">Activity log</h2><button className="btn btn-ghost text-plum" onClick={() => setShowLogs(!showLogs)}>{showLogs ? 'Hide' : 'Show latest 100'}</button></div>
         {showLogs && (!logs ? <Spinner /> : <ul className="divide-y divide-plum-100 mt-2">{logs.map((l) => (
           <li key={l.id} className="py-2"><p className="font-semibold break-words">{l.action.replace(/[._]/g, ' ')}</p><p className="text-sm break-words">{fmtDateTime(l.created_at)} · {l.user_email ?? 'not signed in'}{l.entity ? ` · ${l.entity} ${l.entity_id ?? ''}` : ''}{l.ip ? ` · ${l.ip}` : ''}</p></li>))}</ul>)}
-        <p className="text-sm mt-2 text-ink/75">Sign-ins, money changes, exports, access changes and more are recorded here. Passwords and keys are never written to it.</p></Card>}
+        <p className="text-sm mt-2 text-ink/75">Sign-ins, money changes, exports, access changes and more are recorded here. Passwords and keys are never written to it. <Link to="/activity" className="underline">Open the full log with filters</Link>.</p></Card>}
     </div>
   );
 }

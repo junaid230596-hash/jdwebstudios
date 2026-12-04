@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { api, fmtDate, inr, money } from '../api';
 import { Alert, Badge, Card, Spinner, Stat } from '../ui';
 import { useAuth } from '../auth';
+import { useBusinessUnits } from '../useBusinessUnits';
 
 export default function Dashboard() {
   const { can } = useAuth();
-  const [d, setD] = useState<any>(null); const [fin, setFin] = useState<any>(null); const [err, setErr] = useState('');
-  useEffect(() => { api('/admin/dashboard').then(setD).catch((e) => setErr(e.message)); if (can('finance.read')) api('/admin/dashboard/finance').then(setFin).catch(() => undefined); }, []);
+  const [d, setD] = useState<any>(null); const [fin, setFin] = useState<any>(null); const [err, setErr] = useState(''); const [unit, setUnit] = useState(''); const units = useBusinessUnits();
+  useEffect(() => { api('/admin/dashboard').then(setD).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { if (can('finance.read')) api(`/admin/dashboard/finance?businessUnitId=${unit}`).then(setFin).catch(() => undefined); }, [unit]);
   if (err) return <Alert>{err}</Alert>;
   if (!d) return <Spinner />;
   const max = Math.max(1, ...d.stages.map((s: any) => s.count));
@@ -22,7 +24,8 @@ export default function Dashboard() {
         {d.activeClients != null && <Stat label="Active clients" value={d.activeClients} />}
       </div>
       {fin && <section aria-label="Money this month" className="grid gap-3">
-        <h2 className="text-xl font-bold text-plum">Money this month</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-xl font-bold text-plum">Money this month</h2>
+          <div><label htmlFor="dunit" className="font-semibold block">Business unit</label><select id="dunit" className="field" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">All business units</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}<option value="none">Not assigned</option></select></div></div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Stat label="Invoiced" value={money(fin.invoiced.amount)} note="Issued invoices" />
           <Stat label="Collected" value={money(fin.collected.amount)} note="Payments received" />

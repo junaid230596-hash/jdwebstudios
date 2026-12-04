@@ -18,6 +18,14 @@ import Team from './pages/Team';
 import Group from './pages/Group';
 import Governance from './pages/Governance';
 import { LeadManagerHome, LeadManagerReports, WorkspaceDetail } from './pages/LeadManager';
+import ActivityLog from './pages/ActivityLog';
+import Settings from './pages/Settings';
+import Documents from './pages/Documents';
+import Marketing from './pages/Marketing';
+import Recruitment from './pages/Recruitment';
+import Attendance from './pages/Attendance';
+import Tasks from './pages/Tasks';
+import AiProviders from './pages/AiProviders';
 import ResetPassword from './pages/Reset';
 import { DepartmentDetail, Departments, ProductDetail, Products, Recurring } from './pages/Departments';
 
@@ -25,8 +33,8 @@ function Shell() {
   const { me, loading, logout, can } = useAuth();
   if (loading) return <Spinner />;
   if (!me) return <Navigate to="/login" replace />;
-  const all = [['/', 'Overview', true], ['/leads', 'Leads', can('leads.read')], ['/pipeline', 'Pipeline', can('leads.read')], ['/lead-manager', 'Lead Manager', can('leadmanager.read')], ['/clients', 'Clients', can('clients.read')], ['/projects', 'Projects', can('projects.read')],
-    ['/proposals', 'Proposals', can('proposals.read')], ['/invoices', 'Invoices', can('finance.read')], ['/expenses', 'Expenses', can('finance.read')], ['/reports', 'Reports', can('reports.read') || can('finance.read')], ['/departments', 'Departments', true], ['/products', 'Products', can('products.manage')], ['/support', 'Support', can('support.read')], ['/team', 'Team', can('users.manage')], ['/group', 'JD Group', can('group_reports.read')], ['/governance', 'Governance', can('group_reports.read')]] as const;
+  const all = [['/', 'Overview', true], ['/leads', 'Leads', can('leads.read')], ['/pipeline', 'Pipeline', can('leads.read')], ['/lead-manager', 'Lead Manager', can('leadmanager.read')], ['/activity', 'Activity log', can('audit.read')], ['/clients', 'Clients', can('clients.read')], ['/projects', 'Projects', can('projects.read')],
+    ['/proposals', 'Proposals', can('proposals.read')], ['/invoices', 'Invoices', can('finance.read')], ['/expenses', 'Expenses', can('finance.read')], ['/reports', 'Reports', can('reports.read') || can('finance.read')], ['/departments', 'Departments', true], ['/products', 'Products', can('products.manage')], ['/support', 'Support', can('support.read')], ['/team', 'Team', can('users.manage')], ['/group', 'JD Group', can('group_reports.read')], ['/governance', 'Governance', can('group_reports.read')], ['/tasks', 'Tasks', can('projects.read')], ['/ai-providers', 'AI providers', can('ai_providers.manage')], ['/recruitment', 'Recruitment', can('recruitment.read')], ['/attendance', 'Attendance', can('attendance.self') || can('attendance.manage')], ['/marketing', 'Marketing', can('marketing.read')], ['/documents', 'Documents', can('documents.read')], ['/settings', 'Settings', can('settings.manage')]] as const;
   const visible = all.filter((t) => t[2]);
   const mobile = [...visible.filter((t) => ['/', '/leads', '/clients', '/projects', '/invoices'].includes(t[0])).slice(0, 4), ['/more', 'More', true] as const];
   const cls = ({ isActive }: { isActive: boolean }) => `flex-1 min-w-0 md:flex-none min-h-12 px-1 text-sm sm:text-base grid place-items-center rounded-md font-semibold text-center ${isActive ? 'bg-plum text-white' : 'text-plum hover:bg-plum-100'}`;
@@ -48,17 +56,17 @@ function Shell() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><AuthProvider><Routes>
+  <StrictMode><BrowserRouter><AuthProvider><Routes>
     <Route path="/login" element={<Login />} /><Route path="/reset-password" element={<ResetPassword />} />
     <Route element={<Shell />}>
       <Route index element={<Dashboard />} />
       <Route path="leads" element={<Leads />} /><Route path="leads/:id" element={<LeadDetail />} />
-      <Route path="pipeline" element={<Pipeline />} /><Route path="lead-manager" element={<LeadManagerHome />} /><Route path="lead-manager/reports" element={<LeadManagerReports />} /><Route path="lead-manager/:id" element={<WorkspaceDetail />} />
+      <Route path="pipeline" element={<Pipeline />} /><Route path="activity" element={<ActivityLog />} /><Route path="lead-manager" element={<LeadManagerHome />} /><Route path="lead-manager/reports" element={<LeadManagerReports />} /><Route path="lead-manager/:id" element={<WorkspaceDetail />} />
       <Route path="projects" element={<Projects />} /><Route path="projects/:id" element={<ProjectDetail />} />
       <Route path="invoices" element={<Invoices />} /><Route path="invoices/new" element={<InvoiceEditor />} /><Route path="invoices/:id" element={<InvoiceDetail />} /><Route path="invoices/:id/edit" element={<InvoiceEditor />} />
       <Route path="expenses" element={<Expenses />} /><Route path="proposals" element={<Proposals />} /><Route path="reports" element={<Reports />} /><Route path="more" element={<More />} />
       <Route path="departments" element={<Departments />} /><Route path="departments/:id" element={<DepartmentDetail />} />
-      <Route path="team" element={<Team />} /><Route path="group" element={<Group />} /><Route path="governance" element={<Governance />} /><Route path="support" element={<Support />} /><Route path="support/:id" element={<SupportDetail />} />
+      <Route path="team" element={<Team />} /><Route path="group" element={<Group />} /><Route path="governance" element={<Governance />} /><Route path="settings" element={<Settings />} /><Route path="documents" element={<Documents />} /><Route path="marketing" element={<Marketing />} /><Route path="recruitment" element={<Recruitment />} /><Route path="tasks" element={<Tasks />} /><Route path="ai-providers" element={<AiProviders />} /><Route path="attendance" element={<Attendance />} /><Route path="support" element={<Support />} /><Route path="support/:id" element={<SupportDetail />} />
       <Route path="products" element={<Products />} /><Route path="products/:id" element={<ProductDetail />} /><Route path="recurring" element={<Recurring />} />
       <Route path="clients" element={<Clients />} /><Route path="clients/:id" element={<ClientDetail />} />
       <Route path="*" element={<Navigate to="/" replace />} />
