@@ -24,7 +24,7 @@ const fill = (p: string) => p.replace(/:(\w+)/g, (_m, n) => (/userId$/i.test(n) 
 const PUBLIC = new Set(['GET /api/health', 'GET /api/health/db', 'POST /api/leads', 'GET /api/public/products', 'POST /api/portal/invite-info', 'POST /api/portal/accept-invite',
   'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'POST /api/auth/reset', 'POST /api/integrations/metrics', 'POST /api/lm/intake']);
 /** Admin routes that any signed-in staff member may use (they show only names or the person's own departments). */
-const ANY_STAFF = new Set(['GET /api/admin/ping', 'GET /api/admin/team', 'GET /api/admin/department-options', 'GET /api/admin/departments', 'GET /api/admin/departments/:id']);
+const ANY_STAFF = new Set(['GET /api/admin/ping', 'GET /api/admin/team', 'GET /api/admin/department-options', 'GET /api/admin/departments', 'GET /api/admin/departments/:id', 'GET /api/admin/business-units', 'GET /api/admin/settings']);
 /** Auth routes that need a session but work for staff and clients alike. */
 const ANY_SESSION = new Set(['GET /api/auth/me', 'POST /api/auth/change-password']);
 

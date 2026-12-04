@@ -14,10 +14,10 @@ export const PASSWORD = 'CorrectHorse42!';
 
 // With TEST_DATABASE_URL set (a PostgreSQL server, any database on it), every test runs on REAL PostgreSQL instead of the in-memory PGlite:
 // migrations are applied once to a template database, then each makeDb() clones it. See tests/e2e/run-real-postgres.sh.
-let template: Promise<string> | null = null; let dbCounter = 0;
+let template: Promise<string> | null = null; let dbCounter = 0; const runStamp = Date.now().toString(36); // process ids get reused, so names also carry a time stamp
 async function makeRealDb(): Promise<Db> {
   const base = new URL(process.env.TEST_DATABASE_URL!); const at = (name: string) => { const u = new URL(base); u.pathname = `/${name}`; return u.toString(); };
-  const dir = path.resolve(__dirname, '../../../database/migrations'); const tpl = `jdws_tpl_${process.pid}`;
+  const dir = path.resolve(__dirname, '../../../database/migrations'); const tpl = `jdws_tpl_${process.pid}_${runStamp}`;
   const admin = new pgLib.Pool({ connectionString: base.toString(), max: 1 });
   try {
     template ??= (async () => {
@@ -26,7 +26,7 @@ async function makeRealDb(): Promise<Db> {
       try { for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) await c.query(fs.readFileSync(path.join(dir, f), 'utf8')); } finally { await c.end(); }
       return tpl;
     })();
-    await template; const name = `t_${process.pid}_${dbCounter++}`;
+    await template; const name = `t_${process.pid}_${runStamp}_${dbCounter++}`;
     await admin.query(`CREATE DATABASE ${name} TEMPLATE ${tpl}`);
     return fromPool(new pgLib.Pool({ connectionString: at(name), max: 6, idleTimeoutMillis: 1000 }));
   } finally { await admin.end(); }

@@ -16,6 +16,14 @@ import { supportRouter } from './support.js';
 import { groupRouter } from './group.js';
 import { leadManagerRouter } from './leadmanager.js';
 import { lmReportsRouter } from './lmreports.js';
+import { auditLogRouter } from './auditlog.js';
+import { settingsRouter } from './settings.js';
+import { documentsRouter } from './documents.js';
+import { marketingRouter } from './marketing.js';
+import { recruitmentRouter } from './recruitment.js';
+import { attendanceRouter } from './attendance.js';
+import { aiProvidersRouter } from './aiproviders.js';
+import { tasksViewRouter } from './tasksview.js';
 import type { DeliverDeps } from '../lm/webhooks.js';
 import { loadSession, requireInternal, requirePermission, wrap } from '../auth/middleware.js';
 
@@ -38,6 +46,14 @@ export function adminRouter(db: Db, lmDeliver?: DeliverDeps) {
   r.use(groupRouter(db));
   r.use(leadManagerRouter(db, lmDeliver));
   r.use(lmReportsRouter(db));
+  r.use(auditLogRouter(db));
+  r.use(settingsRouter(db));
+  r.use(documentsRouter(db));
+  r.use(marketingRouter(db));
+  r.use(recruitmentRouter(db));
+  r.use(attendanceRouter(db));
+  r.use(aiProvidersRouter(db));
+  r.use(tasksViewRouter(db));
 
   // Names of active colleagues, for assignee pickers. Visible to any signed-in staff member.
   r.get('/team', wrap(async (_req, res) => {
@@ -101,9 +117,5 @@ export function adminRouter(db: Db, lmDeliver?: DeliverDeps) {
     res.status(201).json({ link: `${config.ADMIN_URL}/reset-password?token=${token}`, expiresInHours: 24, note: 'Give this link to the person yourself. It works once.' });
   }));
 
-  r.get('/audit-logs', requirePermission('audit.read'), wrap(async (_req, res) => {
-    const q = await db.query('SELECT a.id, a.user_id, u.email AS user_email, a.action, a.entity, a.entity_id, a.ip, a.meta, a.created_at FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT 100');
-    res.json({ logs: q.rows });
-  }));
   return r;
 }

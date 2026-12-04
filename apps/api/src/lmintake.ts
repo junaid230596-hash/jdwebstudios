@@ -8,7 +8,7 @@ import { emptyToUndef } from './admin/common.js';
 import { leadPayload, queueEvent } from './lm/webhooks.js';
 import { queueNewLeadEmail } from './lm/notify.js';
 
-const opt = (s: z.ZodTypeAny) => z.preprocess(emptyToUndef, s.optional());
+const opt = <T extends z.ZodTypeAny>(s: T) => z.preprocess(emptyToUndef, s.optional()) as unknown as z.ZodOptional<T>; // blank form fields count as not sent
 const body = z.object({
   name: z.string().trim().min(1).max(100),
   email: opt(z.string().trim().toLowerCase().email().max(254)),
