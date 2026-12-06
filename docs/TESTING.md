@@ -1,5 +1,5 @@
 # Testing
-Run `npm test` (API: 113 tests, each on a fresh in-memory PostgreSQL via PGlite) and `npm run build` (type checks all apps).
+Run `npm test` (API: 233 tests pass and 5 real-PostgreSQL-only tests are skipped, each on a fresh in-memory PostgreSQL via PGlite; set `TEST_DATABASE_URL` or run `tests/e2e/run-real-postgres.sh` to run all of them on real PostgreSQL) and `npm run build` (type checks all apps).
 Covered so far: public lead form and spam protection, sign-in, lockout, rate limits, CSRF origin check, sessions, password change/reset, role permissions on every admin area, client-account blocking, CRM CRUD and conversion, projects/tasks, invoice maths, sequential numbering, locked invoices, partial and simultaneous payments, voids, expenses, report accuracy, audit logs, departments and who can see them, department revenue attribution, recurring income, product directory and its public safe fields, product reporting keys (shown once, hashed, rotation, revocation, no customer data, rate limit), and the client portal: invitations, who can use portal and admin routes, client data isolation (two companies, guessed and tampered ids, ignored client ids in query and body, hidden drafts, voided items and internal notes), support conversations with hidden internal notes, account blocking and reset links, shared documents.
 Also checked, by running every admin page and every client portal page at 320 to 768 px and every public page at 320 to 1280 px (no sideways scrolling, tap targets 44px or more). Also checked by hand against a real PostgreSQL 16: all migrations, founder provisioning, and browser walkthroughs of the admin app at phone width (no sideways scroll, tap targets at least 44px).
 Not yet covered: email delivery, file uploads, printed invoice output on paper/PDF, live-domain and deployment checks (M8), backup restore (M8).
@@ -36,3 +36,14 @@ API tests: 20 files; in memory 186 passed + 5 skipped; real PostgreSQL 191 (the 
 
 ### Update after business unit reporting (2026-11-29)
 API tests: 21 files; in memory 191 passed + 5 skipped; real PostgreSQL 196 (the 186 from the final run, plus 5 activity log and 5 business unit tests). The finance, departments, business unit, route access and activity log files were re-run on both databases after the change. The 16-step journey: 16 of 16 and integrity check passed. Browser checks (Lead Manager, exports, conversion, activity log, business units): 135 of 135 on real PostgreSQL.
+
+## Verification of the newer HQ modules (migrations 013 to 017), 2026-12-04
+All of this was executed:
+- In-memory suite: 233 passed, 5 skipped (the real-only ones), 0 failed.
+- Real PostgreSQL 16.15: every test file passed with 0 failures, including the 7 new suites (42 tests) and the real-only concurrency tests.
+- `npm run db:migrate` on an empty database: 17 migrations, 69 tables; a second run says "Database is up to date".
+- Upgrade from a database at migration 012 holding a client, project and expense: 013 to 017 applied, the data was unchanged, and the permissions were exactly as intended (founder: all ten new ones; other roles: only documents.read, attendance.self, and marketing.read for sales and department managers).
+- `integrity-check.sh` now also checks document versions, hired candidates, enabled AI providers and attendance times; all passed. `backup.sh` and `verify-restore.sh` matched every table including stored file bytes.
+- Browser (Chromium, phone width 390px) with `tests/e2e/run-hq-modules.sh`: 9 steps passed (Settings, Documents, Marketing, Recruitment, Attendance, Tasks, AI providers, mobile menu), with no layout overflow, no small tap targets and no unexpected console errors. It confirms a saved AI key never appears on the page and is not stored in plain text, and that hiring creates no login.
+- Original 16-step browser journey (`tests/e2e/run-e2e.sh`): passed, no policy violations or unexpected errors, integrity checks passed.
+Not verified: a real phone, other browsers (Safari, Firefox), real email or AI providers, and the deployed hosting.

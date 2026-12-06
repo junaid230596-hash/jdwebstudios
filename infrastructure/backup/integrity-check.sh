@@ -27,6 +27,10 @@ run "Completed projects have a completion date" "select count(*) from projects w
 run "Invoices only use projects of the same client" "select count(*) from invoices i join projects p on p.id = i.project_id where p.client_id <> i.client_id"
 run "Support tickets only point at projects of the same client" "select count(*) from support_tickets t join projects p on p.id = t.project_id where p.client_id <> t.client_id"
 run "Shared documents only point at projects of the same client" "select count(*) from client_documents d join projects p on p.id = d.project_id where p.client_id <> d.client_id"
+run "Every document's current version exists" "select count(*) from documents d where not exists (select 1 from document_versions v where v.document_id = d.id and v.version = d.current_version)"
+run "Hired candidates are linked to a workforce profile" "select count(*) from recruit_candidates where stage = 'hired' and workforce_profile_id is null"
+run "Enabled AI providers have a saved key" "select count(*) from ai_provider_settings where enabled and api_key_enc is null"
+run "Attendance check-out is never before check-in" "select count(*) from attendance_records where check_in is not null and check_out is not null and check_out < check_in"
 run "No account has an empty password hash" "select count(*) from users where password_hash is null or password_hash = ''"
 run "The founder role is held by at least one active account" "select case when exists (select 1 from user_roles ur join roles r on r.id = ur.role_id join users u on u.id = ur.user_id where r.key = 'founder' and u.is_active) then 0 else 1 end"
 [ "$bad" = 0 ] && echo "All integrity checks passed." || { echo "Some checks failed. Do not fix by hand; take a backup and ask for help." >&2; exit 1; }

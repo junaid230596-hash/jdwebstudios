@@ -43,7 +43,7 @@ with sync_playwright() as p:
     say('Proposal PRO-0001 sent; project created in Web Development with a done milestone and a task assigned to Sam')
     # --- 5 invoice, payments, recurring, expense
     adm.goto(A+'/invoices/new'); adm.select_option('#clientId', index=1); adm.wait_for_selector('#projectId'); adm.select_option('#projectId', label='Joshi Sweets website'); adm.fill('#d0','Website build'); adm.fill('#u0','10000'); adm.fill('#discount','500'); adm.fill('#taxLabel','GST'); adm.fill('#taxRate','18'); adm.click('button:has-text("Save draft")'); adm.wait_for_selector('text=Draft invoice')
-    adm.once('dialog', lambda d: d.accept()); adm.click('button:has-text("Issue invoice")'); adm.wait_for_selector('text=INV-0001')
+    adm.click('button:has-text("Issue invoice")'); adm.click('[role=dialog] button:has-text("Confirm")'); adm.wait_for_selector('text=INV-0001')
     adm.fill('#amount','4000'); adm.click('button:has-text("Record payment")'); adm.wait_for_selector('text=RCT-0001'); adm.fill('#amount','3000'); adm.click('button:has-text("Record payment")'); adm.wait_for_selector('text=RCT-0002')
     inv=adm.inner_text('main'); audit(adm,'invoice')
     say(f'Invoice INV-0001 (10,000 less 500, plus 18% GST = 11,210) issued; two part payments recorded; balance 4,210 shown: {"4,210.00" in inv}')
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     say(f'Blinxot listed as In development and Unlisted ({"In development" in pt and "Unlisted" in pt}); Taskly published; its key reports numbers (HTTP {code}); public Products page shows Taskly (Beta) and not Blinxot: {"Beta" in pub and "Blinxot" not in pub}')
     # --- 10 boundaries and sign-out
     sam.goto(A+'/team'); sam.wait_for_selector('[role=alert]'); say('Sam (sales) opening Team by URL: refused: '+sam.inner_text('[role=alert]'))
-    adm.click('text=Sign out'); adm.wait_for_url('**/login'); adm.goto(A+'/leads'); adm.wait_for_url('**/login'); say('After sign-out, JD Central pages send you back to sign-in')
+    (adm.click('button[aria-label^="Account menu"]') if adm.locator('button:visible:has-text("Sign out")').count() == 0 else None); adm.click('text=Sign out'); adm.wait_for_url('**/login'); adm.goto(A+'/leads'); adm.wait_for_url('**/login'); say('After sign-out, JD Central pages send you back to sign-in')
     csp=[m for m in bag if 'Content Security Policy' in m or 'Refused to' in m]
     print('\nContent-Security-Policy violations:', csp or 'none'); other=[m for m in bag if m not in csp and 'fonts.g' not in m and 'ERR_' not in m and 'status of 40' not in m]
     print('Unexpected browser errors:', other or 'none'); print('Layout findings:', notes or 'none')

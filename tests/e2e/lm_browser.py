@@ -72,8 +72,8 @@ with sync_playwright() as p:
         check(f'[{label}] admin: no sideways scroll with webhooks', overflow(pg) <= 0, str(overflow(pg)))
         check(f'[{label}] admin: tap targets 44px+ (webhooks)', not small_targets(pg), str(small_targets(pg)))
         pg.click('button:has-text("Turn off")'); pg.wait_for_selector('text=Off')
-        pg.click('button:has-text("Delete")'); pg.wait_for_selector('text=No webhooks yet.')
-        pg.locator('button:has-text("Regenerate")').first.click(); pg.wait_for_selector('[data-testid=new-key]')
+        pg.click('button:has-text("Delete")'); pg.click('[role=dialog] button:has-text("Confirm")'); pg.wait_for_selector('text=No webhooks yet.')
+        pg.locator('button:has-text("Regenerate")').first.click(); pg.click('[role=dialog] button:has-text("Confirm")'); pg.wait_for_selector('[data-testid=new-key]')
         key2 = pg.inner_text('[data-testid=new-key]').strip()
         old = post_json(API + '/api/lm/intake', {'name': 'Old key', 'email': 'old@example.com'}, {'Authorization': f'Bearer {key}'})[0]
         check(f'[{label}] admin: regenerate kills the old key', old == 401 and key2 != key, str(old))

@@ -32,3 +32,6 @@ Neon or any managed/pooled PostgreSQL (SSL, connection pooler), PostgreSQL versi
 - `TEST_DATABASE_URL=postgres://user:pass@host:5432/postgres tests/e2e/run-real-postgres.sh` (user must be allowed to create/drop databases)
 - `HARNESS_DATABASE_URL=postgres://... tests/e2e/run-lm-browser.sh`
 - Never point these at a production database: they create and drop databases named `t_*`, `jdws_tpl_*` and `jdws_e2e`.
+
+## Addendum 2026-12-04: migrations 013 to 017
+PostgreSQL 16.15 again. All test files passed on real PostgreSQL (0 failures). Migrations 001 to 017 apply on an empty database (69 tables) and again report "up to date". A database at migration 012 with data upgrades to 017 with the data unchanged. `integrity-check.sh` (with four new rules), `backup.sh` and `verify-restore.sh` pass. Details in `TESTING.md`.
