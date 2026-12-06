@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, fmtDate, label } from '../api';
 import { useAuth } from '../auth';
-import { Alert, Badge, Card, Field, Spinner, useTeam } from '../ui';
+import { Alert, Badge, Card, Field, PageHeader, Spinner, useTeam } from '../ui';
 
 const msg = (x: unknown, d: string) => (x instanceof ApiError ? x.message : d);
-const Stat = ({ n, t, tone }: { n: number; t: string; tone?: string }) => <div className="rounded-xl border border-plum-100 p-3 text-center"><p className={`text-3xl font-bold ${tone ?? 'text-plum'}`}>{n}</p><p className="text-sm">{t}</p></div>;
+const Stat = ({ n, t, tone }: { n: number; t: string; tone?: string }) => <div className="rounded-xl border border-line p-3 text-center"><p className={`text-3xl font-bold ${tone ?? 'text-heading'}`}>{n}</p><p className="text-sm">{t}</p></div>;
 
 export default function Tasks() {
   const { can } = useAuth(); const canEdit = can('projects.write'); const team = useTeam();
@@ -17,7 +17,7 @@ export default function Tasks() {
   const s = d.summary;
   return (
     <div className="grid gap-4">
-      <div><h1 className="text-3xl font-bold text-plum">Tasks</h1><p>Every task in every active project, in one place. Tasks are created inside projects.</p></div>
+      <PageHeader title="Tasks" subtitle="Every task in every active project, in one place. Tasks are created inside projects." />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Company totals"><Stat n={s.open} t="Open" /><Stat n={s.overdue} t="Overdue" tone={s.overdue ? 'text-red-700' : undefined} /><Stat n={s.dueThisWeek} t="Due in 7 days" /><Stat n={s.unassigned} t="Unassigned" /><Stat n={s.done} t="Done" /></div>
       <Card>
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(e) => { e.preventDefault(); load(); }} aria-label="Filter tasks">
@@ -30,7 +30,7 @@ export default function Tasks() {
       </Card>
       {saveErr && <Alert>{saveErr}</Alert>}
       <Card>{d.tasks.length === 0 ? <p>No tasks match these filters.</p> : (
-        <ul className="divide-y divide-plum-100" aria-label="Tasks">{d.tasks.map((t: any) => (
+        <ul className="divide-y divide-line" aria-label="Tasks">{d.tasks.map((t: any) => (
           <li key={t.id} className="py-3 grid gap-1">
             <div className="flex flex-wrap items-center gap-2"><span className="font-semibold break-words">{t.title}</span>{t.overdue && <Badge tone="red">Overdue</Badge>}<Badge tone={t.priority === 'high' ? 'red' : 'grey'}>{label(t.priority)}</Badge></div>
             <p className="text-sm break-words"><Link className="underline" to={`/projects/${t.projectId}`}>{t.projectName}</Link> · {t.clientName}{t.businessUnitName ? ` · ${t.businessUnitName}` : ''}{t.dueDate ? ` · Due ${fmtDate(t.dueDate)}` : ' · No due date'}{!canEdit ? ` · ${label(t.status)} · ${t.assigneeName ?? 'Unassigned'}` : ''}</p>
@@ -39,7 +39,7 @@ export default function Tasks() {
               <select aria-label={`Assignee of ${t.title}`} className="field" value={t.assigneeId ?? ''} onChange={(e) => change(t.id, { assigneeId: e.target.value || null })}><option value="">Unassigned</option>{team.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}</select></div>}
           </li>))}</ul>)}
         {d.truncated && <p className="text-sm mt-2">Showing the first {d.shown} tasks. Narrow the filters to see others.</p>}</Card>
-      <Card><h2 className="text-xl font-bold text-plum mb-3">Workload</h2>{d.workload.length === 0 ? <p>No open tasks are assigned to anyone.</p> : <ul className="divide-y divide-plum-100" aria-label="Workload">{d.workload.map((w: any) => <li key={w.userId} className="py-2 flex flex-wrap justify-between gap-2"><span className="break-words">{w.name}</span><span>{w.open} open{w.overdue ? <> · <span className="text-red-700 font-semibold">{w.overdue} overdue</span></> : ''}</span></li>)}</ul>}<p className="text-sm mt-2">Counts people only. AI assistants do not have tasks in this system yet.</p></Card>
+      <Card><h2 className="text-xl font-bold text-heading mb-3">Workload</h2>{d.workload.length === 0 ? <p>No open tasks are assigned to anyone.</p> : <ul className="divide-y divide-line" aria-label="Workload">{d.workload.map((w: any) => <li key={w.userId} className="py-2 flex flex-wrap justify-between gap-2"><span className="break-words">{w.name}</span><span>{w.open} open{w.overdue ? <> · <span className="text-red-700 font-semibold">{w.overdue} overdue</span></> : ''}</span></li>)}</ul>}<p className="text-sm mt-2">Counts people only. AI assistants do not have tasks in this system yet.</p></Card>
     </div>
   );
 }

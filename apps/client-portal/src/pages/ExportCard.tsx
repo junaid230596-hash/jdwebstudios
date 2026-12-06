@@ -19,14 +19,14 @@ export function ExportCard({ base, who }: { base: string; who: string }) {
   }
   async function download(id: number) { setErr(''); setMsg(''); try { await downloadFile(`${base}/${id}/download`, 'leads.csv'); setMsg('Download started. This file can not be downloaded again.'); } catch (x) { setErr(x instanceof ApiError ? x.message : 'Could not download.'); } await load(); }
   return (
-    <Card className="grid gap-3"><h2 className="text-xl font-bold text-plum">Download leads (CSV)</h2>
+    <Card className="grid gap-3"><h2 className="text-xl font-bold text-heading">Download leads (CSV)</h2>
       <p className="text-sm">The file has names, emails, phone numbers and messages, so each download needs approval. It can be downloaded once, within 48 hours of approval.</p>
-      {err && <Alert>{err}</Alert>}{msg && <p role="status" className="rounded-lg bg-[#dff3e4] p-3 font-semibold">{msg}</p>}
+      {err && <Alert>{err}</Alert>}{msg && <p role="status" className="rounded-lg bg-ok-bg p-3 font-semibold">{msg}</p>}
       <form onSubmit={request} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" aria-label="Request export">
         <div><label htmlFor="efrom" className="font-semibold block">Received from</label><input id="efrom" type="date" className="field" value={from} max={to} onChange={(e) => setFrom(e.target.value)} required /></div>
         <div><label htmlFor="eto" className="font-semibold block">to</label><input id="eto" type="date" className="field" value={to} min={from} max={todayIST()} onChange={(e) => setTo(e.target.value)} required /></div>
         <button className="btn btn-primary" disabled={busy}>Request export</button></form>
-      {items && items.length > 0 && <ul className="divide-y divide-plum-100" aria-label="Your exports">{items.map((x) => (
+      {items && items.length > 0 && <ul className="divide-y divide-line" aria-label="Your exports">{items.map((x) => (
         <li key={x.id} className="py-3 flex flex-wrap items-center justify-between gap-2"><span><span className="font-semibold">{x.from} to {x.to}</span><span className="block text-sm">{STATUS[x.status]}{x.note && x.status === 'rejected' ? `: ${x.note}` : ''} · asked {fmtDateTime(x.createdAt)}</span></span>
           {x.status === 'ready' && <button className="btn btn-primary" onClick={() => download(x.id)}>Download</button>}</li>))}</ul>}
     </Card>

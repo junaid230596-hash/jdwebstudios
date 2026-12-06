@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, fmtDateTime, label } from '../api';
-import { Alert, Badge, Card, Field, Spinner } from '../ui';
+import { Alert, Badge, Card, Field, PageHeader, Spinner } from '../ui';
+import { ask } from '../components/overlay';
 
 const msg = (x: unknown, d: string) => (x instanceof ApiError ? x.message : d);
 const STAGES = ['applied', 'screening', 'interview', 'offer', 'rejected', 'withdrawn'];
@@ -22,11 +23,11 @@ function Candidate({ id, onChange }: { id: number; onChange: () => void }) {
   const c = d.candidate; const hired = c.stage === 'hired';
   return (
     <div className="grid gap-2 pb-3">
-      <p className="break-words"><a className="underline" href={`mailto:${c.email}`}>{c.email}</a>{c.phone ? <> · <a className="underline" href={`tel:${c.phone}`}>{c.phone}</a></> : ''}{c.source ? ` · via ${c.source}` : ''}</p>
+      <p className="break-words"><a className="underline inline-flex items-center min-h-11" href={`mailto:${c.email}`}>{c.email}</a>{c.phone ? <> · <a className="underline inline-flex items-center min-h-11" href={`tel:${c.phone}`}>{c.phone}</a></> : ''}{c.source ? ` · via ${c.source}` : ''}</p>
       {c.notes && <p className="break-words">{c.notes}</p>}
       {!hired && <div className="flex flex-wrap items-end gap-2"><Field id={`st-${id}`} label="Stage"><select id={`st-${id}`} className="field" value={c.stage} disabled={busy} onChange={(e) => run(() => api(`/admin/recruitment/candidates/${id}/stage`, { method: 'POST', body: { stage: e.target.value } }))}>{STAGES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>
-        {c.stage === 'offer' && <button className="btn btn-primary" disabled={busy} onClick={() => { if (window.confirm(`Hire ${c.fullName}? This creates a planned workforce profile. It does not give them a login or any access.`)) run(() => api(`/admin/recruitment/candidates/${id}/hire`, { method: 'POST', body: {} })); }}>Hire</button>}
-        <button className="btn btn-ghost text-plum" disabled={busy} onClick={() => { if (window.confirm('Permanently erase this candidate\'s details? This cannot be undone.')) run(async () => { await api(`/admin/recruitment/candidates/${id}`, { method: 'DELETE' }); }); }}>Erase details</button></div>}
+        {c.stage === 'offer' && <button className="btn btn-primary" disabled={busy} onClick={async () => { if (await ask(`Hire ${c.fullName}? This creates a planned workforce profile. It does not give them a login or any access.`)) run(() => api(`/admin/recruitment/candidates/${id}/hire`, { method: 'POST', body: {} })); }}>Hire</button>}
+        <button className="btn btn-ghost text-heading" disabled={busy} onClick={async () => { if (await ask('Permanently erase this candidate\'s details? This cannot be undone.')) run(async () => { await api(`/admin/recruitment/candidates/${id}`, { method: 'DELETE' }); }); }}>Erase details</button></div>}
       {hired && <p><Badge tone="green">Hired</Badge> A planned workforce profile was created. Give them a login and access separately, through Team and permissions.</p>}
       {hired && c.workforceProfileId && <Onboarding profileId={c.workforceProfileId} />}
       {err && <Alert>{err}</Alert>}
@@ -51,8 +52,8 @@ export default function Recruitment() {
   const cur = openings.find((o) => o.id === sel);
   return (
     <div className="grid gap-4">
-      <div><h1 className="text-3xl font-bold text-plum">Recruitment</h1><p>Openings, candidates and onboarding. Visible to the founder only. Hiring creates a planned workforce profile; it never creates a login or gives access.</p></div>
-      <Card><h2 className="text-xl font-bold text-plum mb-3">New opening</h2>
+      <PageHeader title="Recruitment" subtitle="Openings, candidates and onboarding. Visible to the founder only. Hiring creates a planned workforce profile; it never creates a login or gives access." />
+      <Card><h2 className="text-xl font-bold text-heading mb-3">New opening</h2>
         <form onSubmit={createO} className="grid gap-3" aria-label="New opening"><div className="grid gap-3 sm:grid-cols-2">
           <Field id="otitle" label="Job title"><input id="otitle" className="field" required minLength={2} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
           <Field id="ohead" label="People to hire"><input id="ohead" type="number" min={1} max={50} inputMode="numeric" className="field" value={f.headcount} onChange={(e) => setF({ ...f, headcount: e.target.value })} /></Field>
@@ -60,11 +61,11 @@ export default function Recruitment() {
           <Field id="opos" label="Position"><select id="opos" className="field" value={f.positionId} onChange={(e) => setF({ ...f, positionId: e.target.value })}><option value="">Not set</option>{opts.positions.map((p: any) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></Field></div>
           <Field id="odesc" label="Description (optional)"><textarea id="odesc" className="field" rows={2} maxLength={2000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
           {err && <Alert>{err}</Alert>}<div><button className="btn btn-primary">Add opening</button></div></form></Card>
-      <Card>{openings.length === 0 ? <p>No openings yet. Nothing here implies anyone is being hired.</p> : <ul className="divide-y divide-plum-100" aria-label="Openings">{openings.map((o) => (
+      <Card>{openings.length === 0 ? <p>No openings yet. Nothing here implies anyone is being hired.</p> : <ul className="divide-y divide-line" aria-label="Openings">{openings.map((o) => (
         <li key={o.id}><button className="w-full text-left py-3 min-h-11" onClick={() => setSel(sel === o.id ? null : o.id)} aria-expanded={sel === o.id}>
           <span className="flex flex-wrap items-center gap-2"><span className="font-semibold break-words">{o.title}</span><Badge tone={o.status === 'open' ? 'green' : 'grey'}>{label(o.status)}</Badge></span>
           <span className="text-sm block break-words">{o.departmentName ?? 'No department'}{o.positionTitle ? ` · ${o.positionTitle}` : ''} · {o.activeCandidates} in progress · {o.hired} of {o.headcount} hired</span></button></li>))}</ul>}</Card>
-      {cur && (<Card><div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-xl font-bold text-plum break-words">{cur.title}: candidates</h2>
+      {cur && (<Card><div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-xl font-bold text-heading break-words">{cur.title}: candidates</h2>
         <Field id="ostat" label="Opening status"><select id="ostat" className="field" value={cur.status} onChange={(e) => setStatus(cur.id, e.target.value)}>{OSTATUS.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field></div>
         {!['filled', 'closed'].includes(cur.status) && <form onSubmit={createC} className="grid gap-3 my-3" aria-label="Add a candidate"><div className="grid gap-3 sm:grid-cols-2">
           <Field id="cfn" label="Full name"><input id="cfn" className="field" required minLength={2} value={cf.fullName} onChange={(e) => setCf({ ...cf, fullName: e.target.value })} /></Field>
@@ -73,7 +74,7 @@ export default function Recruitment() {
           <Field id="cfs" label="Where they came from (optional)"><input id="cfs" className="field" maxLength={60} value={cf.source} onChange={(e) => setCf({ ...cf, source: e.target.value })} /></Field></div>
           <label className="flex items-start gap-3 min-h-11"><input type="checkbox" className="mt-1 h-6 w-6" checked={cf.consentRecorded} onChange={(e) => setCf({ ...cf, consentRecorded: e.target.checked })} /><span>This person agreed that we keep their details for this opening.</span></label>
           {cerr && <Alert>{cerr}</Alert>}<div><button className="btn btn-primary">Add candidate</button></div></form>}
-        {cands.length === 0 ? <p>No candidates yet.</p> : <ul className="divide-y divide-plum-100" aria-label="Candidates">{cands.map((c) => (
+        {cands.length === 0 ? <p>No candidates yet.</p> : <ul className="divide-y divide-line" aria-label="Candidates">{cands.map((c) => (
           <li key={c.id}><button className="w-full text-left py-3 min-h-11" onClick={() => setOpenC(openC === c.id ? null : c.id)} aria-expanded={openC === c.id}><span className="font-semibold break-words">{c.fullName}</span> <Badge tone={c.stage === 'hired' ? 'green' : c.stage === 'rejected' ? 'red' : 'grey'}>{label(c.stage)}</Badge></button>
             {openC === c.id && <Candidate id={c.id} onChange={() => { loadC(sel!); loadO(); }} />}</li>))}</ul>}</Card>)}
     </div>

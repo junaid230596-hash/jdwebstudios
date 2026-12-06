@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDate, label, money, todayIST } from '../api';
 import { useAuth } from '../auth';
-import { Alert, Badge, Card, Field, Spinner, clientLabel, useClients, useDepartments } from '../ui';
+import { Alert, Badge, Card, Field, PageHeader, Spinner, clientLabel, useClients, useDepartments } from '../ui';
+import { ask } from '../components/overlay';
 
 export const stateBadge = (i: any) => {
   if (i.status === 'draft') return <Badge tone="grey">Draft</Badge>;
@@ -21,7 +22,7 @@ export function Invoices() {
   }, [q, status, unpaid]);
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-plum">Invoices</h1>{can('finance.write') && <Link to="/invoices/new" className="btn btn-primary">New invoice</Link>}</div>
+      <PageHeader title="Invoices" actions={can('finance.write') && <Link to="/invoices/new" className="btn btn-primary">New invoice</Link>} />
       <Card className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2"><label htmlFor="iq" className="font-semibold block">Search</label><input id="iq" type="search" className="field" placeholder="Invoice number or client" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div><label htmlFor="is" className="font-semibold block">Status</label><select id="is" className="field" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="draft">Draft</option><option value="issued">Issued</option><option value="void">Void</option></select></div>
@@ -29,8 +30,8 @@ export function Invoices() {
       </Card>
       {err && <Alert>{err}</Alert>}
       {!data ? <Spinner /> : <Card>{data.invoices.length === 0 ? <p>No invoices yet.</p> :
-        <ul className="divide-y divide-plum-100">{data.invoices.map((i: any) => (
-          <li key={i.id}><Link to={`/invoices/${i.id}`} className="block py-3 min-h-14">
+        <ul className="divide-y divide-line">{data.invoices.map((i: any) => (
+          <li key={i.id}><Link to={`/invoices/${i.id}`} className="list-row">
             <div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{i.number ?? 'Draft'}<span className="font-normal"> · {i.clientName}</span></span>{stateBadge(i)}</div>
             <p className="text-sm mt-1">{money(i.total)}{i.status === 'issued' && i.outstanding > 0 ? ` · ${money(i.outstanding)} due` : ''}{i.dueDate ? ` · Due ${fmtDate(i.dueDate)}` : ''}</p></Link></li>))}</ul>}</Card>}
     </div>
@@ -78,7 +79,7 @@ export function InvoiceEditor() {
   const f = (k: string) => ({ 'aria-invalid': fields[k] ? true : undefined, 'aria-describedby': fields[k] ? `${k}-err` : undefined });
   return (
     <form onSubmit={submit} className="grid gap-4" aria-label="Invoice form">
-      <h1 className="text-3xl font-bold text-plum">{id ? 'Edit draft invoice' : 'New invoice'}</h1>
+      <h1>{id ? 'Edit draft invoice' : 'New invoice'}</h1>
       {err && <Alert>{err}</Alert>}
       <Card className="grid gap-3">
         <Field id="clientId" label="Client" error={fields.clientId}><select id="clientId" className="field" required value={clientId} onChange={(e) => { setClientId(e.target.value); setProjectId(''); }}><option value="" disabled>Choose a client</option>{clients.map((c) => <option key={c.id} value={c.id}>{clientLabel(c)}</option>)}</select></Field>
@@ -89,18 +90,18 @@ export function InvoiceEditor() {
           <Field id="dueDate" label="Due date" error={fields.dueDate}><input id="dueDate" type="date" className="field" value={dueDate} onChange={(e) => setDueDate(e.target.value)} {...f('dueDate')} /></Field>
         </div>
       </Card>
-      <Card className="grid gap-4"><h2 className="text-xl font-bold text-plum">Items</h2>
+      <Card className="grid gap-4"><h2 className="text-xl font-bold text-heading">Items</h2>
         {fields.items && <Alert>{fields.items}</Alert>}
         {rows.map((r, n) => (
-          <div key={n} className="grid gap-2 rounded-lg bg-mist p-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+          <div key={n} className="grid gap-2 rounded-lg bg-subtle p-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
             <div><label htmlFor={`d${n}`} className="font-semibold block">Description</label><input id={`d${n}`} className="field" value={r.description} onChange={(e) => setRow(n, 'description', e.target.value)} /></div>
             <div><label htmlFor={`q${n}`} className="font-semibold block">Quantity</label><input id={`q${n}`} className="field" inputMode="decimal" value={r.quantity} onChange={(e) => setRow(n, 'quantity', e.target.value)} /></div>
             <div><label htmlFor={`u${n}`} className="font-semibold block">Price (₹)</label><input id={`u${n}`} className="field" inputMode="decimal" value={r.unitPrice} onChange={(e) => setRow(n, 'unitPrice', e.target.value)} /></div>
-            {rows.length > 1 && <button type="button" className="btn btn-ghost text-plum" aria-label={`Remove item ${n + 1}`} onClick={() => setRows(rows.filter((_, i) => i !== n))}>Remove</button>}
+            {rows.length > 1 && <button type="button" className="btn btn-ghost text-heading" aria-label={`Remove item ${n + 1}`} onClick={() => setRows(rows.filter((_, i) => i !== n))}>Remove</button>}
           </div>))}
-        <button type="button" className="btn btn-ghost text-plum" onClick={() => setRows([...rows, { description: '', quantity: '1', unitPrice: '' }])}>Add item</button>
+        <button type="button" className="btn btn-ghost text-heading" onClick={() => setRows([...rows, { description: '', quantity: '1', unitPrice: '' }])}>Add item</button>
       </Card>
-      <Card className="grid gap-3"><h2 className="text-xl font-bold text-plum">Discount and tax</h2>
+      <Card className="grid gap-3"><h2 className="text-xl font-bold text-heading">Discount and tax</h2>
         <p className="text-sm">Tax is optional and none is assumed. If you charge tax, enter its name and rate. Totals are calculated and checked by the server when you save.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field id="discount" label="Discount (₹)" error={fields.discount}><input id="discount" className="field" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} {...f('discount')} /></Field>
@@ -136,27 +137,27 @@ export function InvoiceDetail() {
       {err && <Alert>{err}</Alert>}
       <Card className="print-card">
         <div className="flex flex-wrap justify-between gap-3">
-          <div><h1 className="font-display text-2xl font-bold text-plum">{i.status === 'draft' ? 'Draft invoice' : 'Invoice'}</h1>{i.number && <p className="font-semibold">{i.number}</p>}<p className="mt-2 text-sm">From: JD Web Studios</p></div>
+          <div><h1 className="font-display text-2xl font-bold text-heading">{i.status === 'draft' ? 'Draft invoice' : 'Invoice'}</h1>{i.number && <p className="font-semibold">{i.number}</p>}<p className="mt-2 text-sm">From: JD Web Studios</p></div>
           <div className="text-right">{stateBadge(i)}<p className="mt-2"><span className="text-sm">Bill to</span><br /><strong>{i.clientName}</strong></p></div>
         </div>
         <p className="mt-3 text-sm">{[i.issueDate && `Issued ${fmtDate(i.issueDate)}`, i.dueDate && `Due ${fmtDate(i.dueDate)}`, i.projectName && `Project: ${i.projectName}`, i.divisionName && `Department: ${i.divisionName}`].filter(Boolean).join(' · ')}</p>
-        <div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-plum-100"><th className="py-2 pr-3">Item</th><th className="py-2 pr-3 text-right">Qty</th><th className="py-2 pr-3 text-right">Price</th><th className="py-2 text-right">Amount</th></tr></thead>
-          <tbody>{d.items.map((x: any, n: number) => <tr key={n} className="border-b border-plum-100"><td className="py-2 pr-3">{x.description}</td><td className="py-2 pr-3 text-right">{x.quantity}</td><td className="py-2 pr-3 text-right whitespace-nowrap">{money(x.unitPrice)}</td><td className="py-2 text-right whitespace-nowrap">{money(x.lineTotal)}</td></tr>)}</tbody></table></div>
+        <div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-line"><th className="py-2 pr-3">Item</th><th className="py-2 pr-3 text-right">Qty</th><th className="py-2 pr-3 text-right">Price</th><th className="py-2 text-right">Amount</th></tr></thead>
+          <tbody>{d.items.map((x: any, n: number) => <tr key={n} className="border-b border-line"><td className="py-2 pr-3">{x.description}</td><td className="py-2 pr-3 text-right">{x.quantity}</td><td className="py-2 pr-3 text-right whitespace-nowrap">{money(x.unitPrice)}</td><td className="py-2 text-right whitespace-nowrap">{money(x.lineTotal)}</td></tr>)}</tbody></table></div>
         <dl className="mt-4 grid grid-cols-2 gap-1 max-w-sm ml-auto text-right"><dt>Subtotal</dt><dd>{money(i.subtotal)}</dd>{i.discount > 0 && <><dt>Discount</dt><dd>-{money(i.discount)}</dd></>}
           {i.taxLabel && <><dt>{i.taxLabel} ({i.taxRatePercent}%)</dt><dd>{money(i.tax)}</dd></>}
           <dt className="font-bold">Total</dt><dd className="font-bold">{money(i.total)}</dd>
           {i.status === 'issued' && <><dt>Paid</dt><dd>{money(i.paid)}</dd><dt className="font-bold">Balance due</dt><dd className="font-bold">{money(i.outstanding)}</dd></>}</dl>
         {i.notes && <p className="mt-4 whitespace-pre-wrap break-words">{i.notes}</p>}
-        {i.status === 'void' && <p className="mt-4 rounded-lg bg-mist p-3">Voided: {i.voidReason}</p>}
+        {i.status === 'void' && <p className="mt-4 rounded-lg bg-subtle p-3">Voided: {i.voidReason}</p>}
       </Card>
       <div className="no-print grid gap-3">
-        {i.status !== 'draft' && <button className="btn btn-ghost text-plum" onClick={() => window.print()}>Print or save as PDF</button>}
+        {i.status !== 'draft' && <button className="btn btn-ghost text-heading" onClick={() => window.print()}>Print or save as PDF</button>}
         {w && i.status === 'draft' && <div className="grid gap-3 sm:grid-cols-3">
-          <Link to={`/invoices/${i.id}/edit`} className="btn btn-ghost text-plum">Edit draft</Link>
-          <button className="btn btn-primary" onClick={() => { if (confirm('Issue this invoice? It gets its invoice number and can no longer be edited.')) act(() => api(`/admin/invoices/${i.id}/issue`, { method: 'POST', body: {} })); }}>Issue invoice</button>
-          <button className="btn btn-ghost text-plum" onClick={() => { if (confirm('Delete this draft?')) act(async () => { await api(`/admin/invoices/${i.id}`, { method: 'DELETE' }); nav('/invoices'); }); }}>Delete draft</button></div>}
+          <Link to={`/invoices/${i.id}/edit`} className="btn btn-ghost text-heading">Edit draft</Link>
+          <button className="btn btn-primary" onClick={async () => { if (await ask('Issue this invoice? It gets its invoice number and can no longer be edited.')) act(() => api(`/admin/invoices/${i.id}/issue`, { method: 'POST', body: {} })); }}>Issue invoice</button>
+          <button className="btn btn-ghost text-heading" onClick={async () => { if (await ask('Delete this draft?')) act(async () => { await api(`/admin/invoices/${i.id}`, { method: 'DELETE' }); nav('/invoices'); }); }}>Delete draft</button></div>}
         {w && i.status === 'issued' && i.outstanding > 0 && (
-          <Card><h2 className="text-xl font-bold text-plum mb-3">Record a payment</h2>
+          <Card><h2 className="text-xl font-bold text-heading mb-3">Record a payment</h2>
             <form className="grid gap-3" onSubmit={pay} aria-label="Record payment">
               {perr && <Alert>{perr}</Alert>}
               <div className="grid gap-3 sm:grid-cols-3">
@@ -166,13 +167,13 @@ export function InvoiceDetail() {
               <Field id="reference" label="Reference (optional)"><input id="reference" name="reference" className="field" maxLength={100} /></Field>
               <Field id="pnotes" label="Notes (optional)"><input id="pnotes" name="pnotes" className="field" maxLength={500} /></Field>
               <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Record payment'}</button></form></Card>)}
-        {w && i.status === 'issued' && <button className="btn btn-ghost text-plum" onClick={() => { const reason = prompt('Reason for voiding this invoice?'); if (reason) act(() => api(`/admin/invoices/${i.id}/void`, { method: 'POST', body: { reason } })); }}>Void invoice</button>}
+        {w && i.status === 'issued' && <button className="btn btn-ghost text-heading" onClick={() => { const reason = prompt('Reason for voiding this invoice?'); if (reason) act(() => api(`/admin/invoices/${i.id}/void`, { method: 'POST', body: { reason } })); }}>Void invoice</button>}
       </div>
-      {d.payments.length > 0 && <Card><h2 className="text-xl font-bold text-plum mb-3">Payments and receipts</h2>
-        <ul className="divide-y divide-plum-100">{d.payments.map((p: any) => (
+      {d.payments.length > 0 && <Card><h2 className="text-xl font-bold text-heading mb-3">Payments and receipts</h2>
+        <ul className="divide-y divide-line">{d.payments.map((p: any) => (
           <li key={p.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{p.receiptNumber} · {money(p.amount)}</span>{p.voidedAt ? <Badge tone="grey">Voided</Badge> : null}</div>
             <p className="text-sm">{fmtDate(p.paidOn)} · {label(p.method)}{p.reference ? ` · ${p.reference}` : ''}{p.voidReason ? ` · Void reason: ${p.voidReason}` : ''}</p>
-            {w && !p.voidedAt && <button className="no-print btn btn-ghost text-plum mt-2" onClick={() => { const reason = prompt('Reason for voiding this payment?'); if (reason) act(() => api(`/admin/payments/${p.id}/void`, { method: 'POST', body: { reason } })); }}>Void payment</button>}</li>))}</ul></Card>}
+            {w && !p.voidedAt && <button className="no-print btn btn-ghost text-heading mt-2" onClick={() => { const reason = prompt('Reason for voiding this payment?'); if (reason) act(() => api(`/admin/payments/${p.id}/void`, { method: 'POST', body: { reason } })); }}>Void payment</button>}</li>))}</ul></Card>}
     </div>
   );
 }

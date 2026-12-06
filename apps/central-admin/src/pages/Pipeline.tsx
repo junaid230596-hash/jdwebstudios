@@ -17,15 +17,15 @@ export default function Pipeline() {
   if (!dash) return err ? <Alert>{err}</Alert> : <Spinner />;
   return (
     <div className="grid gap-4">
-      <h1 className="text-3xl font-bold text-plum">Pipeline</h1>
+      <h1>Pipeline</h1>
       {err && <Alert>{err}</Alert>}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Pipeline stages">
         {dash.stages.map((s: any) => (
           <button key={s.key} role="tab" aria-selected={stage === s.key} onClick={() => setStage(s.key)}
-            className={`min-h-11 rounded-lg px-3 font-semibold border ${stage === s.key ? 'bg-plum text-white border-plum' : 'bg-white border-plum-100'}`}>{s.name} ({s.count})</button>))}
+            className={`min-h-11 rounded-lg px-3 font-semibold border ${stage === s.key ? 'bg-plum text-white border-plum' : 'bg-surface border-line'}`}>{s.name} ({s.count})</button>))}
       </div>
       <Card>{!leads ? <Spinner /> : leads.length === 0 ? <p>No leads in this stage.</p> :
-        <ul className="divide-y divide-plum-100">{leads.map((l) => (
+        <ul className="divide-y divide-line">{leads.map((l) => (
           <div key={l.id}><LeadRow l={l} />
             {can('leads.write') && <div className="pb-3"><label htmlFor={`mv${l.id}`} className="sr-only">Move {l.name} to stage</label>
               <select id={`mv${l.id}`} className="field" value={stage} onChange={(e) => move(l.id, e.target.value)}>{dash.stages.map((s: any) => <option key={s.key} value={s.key}>Move to: {s.name}</option>)}</select></div>}

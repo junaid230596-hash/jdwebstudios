@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, apiUrl, ApiError, downloadFile, fmtDateTime, label } from '../api';
 import { useAuth } from '../auth';
-import { Alert, Badge, Card, Field, Spinner, clientLabel, useClients } from '../ui';
+import { Alert, Badge, Card, Field, PageHeader, Spinner, clientLabel, useClients } from '../ui';
 
 const CATS = ['company', 'policy', 'contract', 'proposal', 'client', 'project', 'financial', 'technical', 'hr', 'other'];
 const size = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
@@ -27,7 +27,7 @@ function Upload({ onDone, allowed, max }: { onDone: () => void; allowed: string[
     setBusy(false);
   };
   return (
-    <Card><h2 className="text-xl font-bold text-plum mb-3">Add a document</h2>
+    <Card><h2 className="text-xl font-bold text-heading mb-3">Add a document</h2>
       <form onSubmit={submit} className="grid gap-3" aria-label="Add a document">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="dtitle" label="Title"><input id="dtitle" className="field" required minLength={2} maxLength={150} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
@@ -53,18 +53,18 @@ function Detail({ id, canManage, onChange, onClose }: { id: number; canManage: b
   const doc = d.document;
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="text-xl font-bold text-plum break-words">{doc.title}</h2><button className="btn btn-ghost text-plum" onClick={onClose}>Close</button></div>
+      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="text-xl font-bold text-heading break-words">{doc.title}</h2><button className="btn btn-ghost text-heading" onClick={onClose}>Close</button></div>
       <p className="flex flex-wrap gap-2 my-2"><Badge>{label(doc.category)}</Badge><Badge tone={doc.access === 'restricted' ? 'red' : 'grey'}>{doc.access === 'restricted' ? 'Restricted' : 'All staff'}</Badge>{doc.isArchived && <Badge tone="grey">Archived</Badge>}{doc.clientName && <Badge tone="grey">{doc.clientName}</Badge>}</p>
       {doc.description && <p className="break-words">{doc.description}</p>}
       <div className="flex flex-wrap gap-2 my-3"><button className="btn btn-primary" onClick={() => dl()}>Download latest (v{doc.currentVersion})</button>
-        {canManage && <button className="btn btn-ghost text-plum" disabled={busy} onClick={() => run(() => api(`/admin/documents/${id}`, { method: 'PATCH', body: { isArchived: !doc.isArchived } }))}>{doc.isArchived ? 'Restore' : 'Archive'}</button>}
-        {canManage && <button className="btn btn-ghost text-plum" disabled={busy} onClick={() => run(() => api(`/admin/documents/${id}`, { method: 'PATCH', body: { access: doc.access === 'restricted' ? 'staff' : 'restricted' } }))}>{doc.access === 'restricted' ? 'Open to all staff' : 'Restrict access'}</button>}</div>
+        {canManage && <button className="btn btn-ghost text-heading" disabled={busy} onClick={() => run(() => api(`/admin/documents/${id}`, { method: 'PATCH', body: { isArchived: !doc.isArchived } }))}>{doc.isArchived ? 'Restore' : 'Archive'}</button>}
+        {canManage && <button className="btn btn-ghost text-heading" disabled={busy} onClick={() => run(() => api(`/admin/documents/${id}`, { method: 'PATCH', body: { access: doc.access === 'restricted' ? 'staff' : 'restricted' } }))}>{doc.access === 'restricted' ? 'Open to all staff' : 'Restrict access'}</button>}</div>
       {canManage && <Field id="dnewv" label="Upload a new version"><input id="dnewv" type="file" className="field" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(() => send(`/admin/documents/${id}/versions?filename=${encodeURIComponent(f.name)}`, f)); }} /></Field>}
       {err && <div className="mt-2"><Alert>{err}</Alert></div>}
       <h3 className="font-bold mt-4 mb-1">Versions</h3>
-      <ul className="divide-y divide-plum-100" aria-label="Versions">{d.versions.map((v: any) => (
+      <ul className="divide-y divide-line" aria-label="Versions">{d.versions.map((v: any) => (
         <li key={v.version} className="py-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words">v{v.version} · {v.filename} · {size(v.sizeBytes)}<br /><span className="text-sm">{fmtDateTime(v.uploadedAt)}{v.uploadedBy ? ` · ${v.uploadedBy}` : ''}</span></span>
-          <button className="btn btn-ghost text-plum" onClick={() => dl(v.version)}>Download</button></li>))}</ul>
+          <button className="btn btn-ghost text-heading" onClick={() => dl(v.version)}>Download</button></li>))}</ul>
     </Card>
   );
 }
@@ -77,7 +77,7 @@ export default function Documents() {
   if (err) return <Alert>{err}</Alert>; if (!data) return <Spinner />;
   return (
     <div className="grid gap-4">
-      <div><h1 className="text-3xl font-bold text-plum">Documents</h1><p>Company, client and project files, with version history. Documents are archived, never deleted.</p></div>
+      <PageHeader title="Documents" subtitle="Company, client and project files, with version history. Documents are archived, never deleted." />
       {canManage && <Upload allowed={data.allowedTypes} max={data.maxBytes} onDone={load} />}
       {canManage && data.storageUsedBytes != null && <p className="text-sm">Storage used: {size(data.storageUsedBytes)} of {size(data.storageCapBytes)}.</p>}
       <Card>
@@ -89,7 +89,7 @@ export default function Documents() {
       </Card>
       <div className="grid gap-4 lg:grid-cols-2 items-start">
         <Card>{data.documents.length === 0 ? <p>No documents{cat || q ? ' match these filters' : ' yet'}.</p> : (
-          <ul className="divide-y divide-plum-100" aria-label="Documents">{data.documents.map((d: any) => (
+          <ul className="divide-y divide-line" aria-label="Documents">{data.documents.map((d: any) => (
             <li key={d.id}><button className="w-full text-left py-3 min-h-11" onClick={() => setOpen(d.id)} aria-pressed={open === d.id}>
               <span className="font-semibold break-words block">{d.title}</span>
               <span className="text-sm break-words block">{label(d.category)}{d.access === 'restricted' ? ' · Restricted' : ''}{d.clientName ? ` · ${d.clientName}` : ''} · v{d.currentVersion} · {size(d.sizeBytes)} · {fmtDateTime(d.updatedAt)}</span></button></li>))}</ul>)}</Card>

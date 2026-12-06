@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import { Alert, Field } from '../ui';
+import { Alert, AuthShell, Field } from '../ui';
 
 export default function Login() {
   const { me, refresh } = useAuth();
@@ -19,14 +19,13 @@ export default function Login() {
     setBusy(false);
   }
   return (
-    <div className="min-h-screen bg-plum grid place-items-center p-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white p-6 grid gap-4" aria-label="Sign in">
-        <div><h1 className="text-2xl font-bold text-plum">JD Central</h1><p className="text-sm text-ink/75">JD Web Studios team sign-in</p></div>
+    <AuthShell title="Sign in" subtitle="JD Web Studios team sign-in">
+      <form onSubmit={submit} className="grid gap-4" aria-label="Sign in">
         {err && <Alert>{err}</Alert>}
         <Field id="email" label="Email"><input id="email" name="email" type="email" autoComplete="username" required className="field" /></Field>
         <Field id="password" label="Password"><input id="password" name="password" type="password" autoComplete="current-password" required className="field" /></Field>
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
-    </div>
+    </AuthShell>
   );
 }

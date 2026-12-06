@@ -32,16 +32,16 @@ export default function Settings() {
   };
   return (
     <div className="grid gap-4">
-      <div><h1 className="text-3xl font-bold text-plum">System settings</h1><p>Company details and finance defaults. {canEdit ? 'Only you (the founder) can change these.' : 'You can view these; only the founder can change them.'}</p></div>
+      <div><h1>System settings</h1><p>Company details and finance defaults. {canEdit ? 'Only you (the founder) can change these.' : 'You can view these; only the founder can change them.'}</p></div>
       <Card><p className="text-sm">Passwords, API keys and other secrets are never stored here. They stay in the server's private configuration.</p></Card>
       <form onSubmit={save} className="grid gap-4" aria-label="System settings">
-        {groups.map((g) => <Card key={g}><h2 className="text-xl font-bold text-plum mb-3">{g}</h2><div className="grid gap-3 sm:grid-cols-2">{items.filter((s) => s.group === g).map(input)}</div></Card>)}
-        {err && <Alert>{err}</Alert>}{ok && <p role="status" className="font-semibold text-[#14532d]">{ok}</p>}
+        {groups.map((g) => <Card key={g}><h2 className="text-xl font-bold text-heading mb-3">{g}</h2><div className="grid gap-3 sm:grid-cols-2">{items.filter((s) => s.group === g).map(input)}</div></Card>)}
+        {err && <Alert>{err}</Alert>}{ok && <p role="status" className="font-semibold text-ok-fg">{ok}</p>}
         {canEdit && <div><button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save settings'}</button></div>}
       </form>
       {canEdit && status && (
         <Card>
-          <h2 className="text-xl font-bold text-plum mb-3">What is connected</h2>
+          <h2 className="text-xl font-bold text-heading mb-3">What is connected</h2>
           <ul className="grid gap-2" aria-label="Connection status">
             <li className="flex flex-wrap items-center gap-2"><Badge tone="plum">{status.environment}</Badge><span>Server environment · sessions last {status.sessionHours} hours</span></li>
             <li className="flex flex-wrap items-center gap-2"><Badge tone={status.emailProvider.connected ? 'green' : 'grey'}>{status.emailProvider.connected ? 'Connected' : 'Not connected'}</Badge><span>Email · {status.emailProvider.note}</span></li>

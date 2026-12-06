@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom';
 import { api, ApiError, fmtDate, label, money, monthStartIST, todayIST } from '../api';
 import { useAuth } from '../auth';
 import { useBusinessUnits } from '../useBusinessUnits';
-import { Alert, Badge, Card, Field, Spinner, Stat, clientLabel, useClients, useDepartments } from '../ui';
+import { Alert, Badge, Card, Field, PageHeader, Spinner, Stat, clientLabel, useClients, useDepartments } from '../ui';
+import { ask } from '../components/overlay';
+import { Icon } from '../components/icons';
+import { buildNav } from '../nav';
 
 const CATS = ['hosting', 'domains', 'software', 'marketing', 'salaries', 'contractors', 'equipment', 'travel', 'office', 'taxes_fees', 'other'];
 
@@ -21,7 +24,7 @@ export function Expenses() {
   }
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-plum">Expenses</h1>{w && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'Add expense'}</button>}</div>
+      <PageHeader title="Expenses" actions={w && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'Add expense'}</button>} />
       {adding && <Card><form className="grid gap-3" onSubmit={add} aria-label="Add expense">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field id="category" label="Category" error={fields.category}><select id="category" name="category" className="field">{CATS.map((c) => <option key={c} value={c}>{label(c)}</option>)}</select></Field>
@@ -40,11 +43,11 @@ export function Expenses() {
       </Card>
       {err && <Alert>{err}</Alert>}
       {!data ? <Spinner /> : <Card><p className="font-semibold mb-2">Total in range: {money(data.totalAmount)}</p>{data.expenses.length === 0 ? <p>No expenses in this range.</p> :
-        <ul className="divide-y divide-plum-100">{data.expenses.map((x: any) => (
+        <ul className="divide-y divide-line">{data.expenses.map((x: any) => (
           <li key={x.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{label(x.category)} · {money(x.amount)}</span><Badge tone={x.paymentStatus === 'paid' ? 'green' : 'red'}>{x.paymentStatus === 'paid' ? 'Paid' : 'Not paid'}</Badge></div>
             <p className="text-sm">{fmtDate(x.expenseDate)}{x.vendor ? ` · ${x.vendor}` : ''}{x.description ? ` · ${x.description}` : ''}</p>
-            {w && <div className="flex gap-2 mt-2">{x.paymentStatus === 'unpaid' && <button className="btn btn-ghost text-plum" onClick={async () => { await api(`/admin/expenses/${x.id}`, { method: 'PATCH', body: { paymentStatus: 'paid' } }); load(); }}>Mark paid</button>}
-              <button className="btn btn-ghost text-plum" onClick={async () => { if (confirm('Remove this expense from your records?')) { await api(`/admin/expenses/${x.id}/void`, { method: 'POST', body: {} }); load(); } }}>Remove</button></div>}</li>))}</ul>}</Card>}
+            {w && <div className="flex gap-2 mt-2">{x.paymentStatus === 'unpaid' && <button className="btn btn-ghost text-heading" onClick={async () => { await api(`/admin/expenses/${x.id}`, { method: 'PATCH', body: { paymentStatus: 'paid' } }); load(); }}>Mark paid</button>}
+              <button className="btn btn-ghost text-heading" onClick={async () => { if (await ask('Remove this expense from your records?')) { await api(`/admin/expenses/${x.id}/void`, { method: 'POST', body: {} }); load(); } }}>Remove</button></div>}</li>))}</ul>}</Card>}
     </div>
   );
 }
@@ -62,7 +65,7 @@ export function Proposals() {
   }
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-plum">Proposals</h1>{w && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'New proposal'}</button>}</div>
+      <PageHeader title="Proposals" actions={w && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'New proposal'}</button>} />
       {adding && <Card><form className="grid gap-3" onSubmit={add} aria-label="New proposal">
         <Field id="clientId" label="Client" error={fields.clientId}><select id="clientId" name="clientId" className="field" required defaultValue=""><option value="" disabled>Choose a client</option>{clients.map((c) => <option key={c.id} value={c.id}>{clientLabel(c)}</option>)}</select></Field>
         <Field id="title" label="Title" error={fields.title}><input id="title" name="title" className="field" required /></Field>
@@ -72,7 +75,7 @@ export function Proposals() {
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save proposal'}</button></form></Card>}
       {err && <Alert>{err}</Alert>}
       {!data ? <Spinner /> : <Card>{data.proposals.length === 0 ? <p>No proposals yet.</p> :
-        <ul className="divide-y divide-plum-100">{data.proposals.map((p: any) => (
+        <ul className="divide-y divide-line">{data.proposals.map((p: any) => (
           <li key={p.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{p.number} · {p.title}</span><Badge tone={p.status === 'accepted' ? 'green' : p.status === 'rejected' ? 'red' : 'plum'}>{label(p.status)}</Badge></div>
             <p className="text-sm">{p.clientName}{p.amount != null ? ` · ${money(p.amount)}` : ''}{p.validUntil ? ` · Valid until ${fmtDate(p.validUntil)}` : ''}</p>
             {w && <select aria-label={`Status of ${p.number}`} className="field mt-2" value={p.status} onChange={async (e) => { try { await api(`/admin/proposals/${p.id}`, { method: 'PATCH', body: { status: e.target.value } }); load(); } catch (x) { setErr(x instanceof ApiError ? x.message : 'Failed.'); } }}>{['draft', 'sent', 'accepted', 'rejected'].map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>}</li>))}</ul>}</Card>}
@@ -95,15 +98,15 @@ export function Reports() {
   }, [from, to, unit]);
   return (
     <div className="grid gap-4">
-      <h1 className="text-3xl font-bold text-plum">Reports</h1>
+      <h1>Reports</h1>
       <Card className="grid gap-3 sm:grid-cols-2"><Field id="rf" label="From"><input id="rf" type="date" className="field" value={from} onChange={(e) => setFrom(e.target.value)} /></Field><Field id="rt" label="To"><input id="rt" type="date" className="field" value={to} onChange={(e) => setTo(e.target.value)} /></Field></Card>
       <Card><label htmlFor="runit" className="font-semibold block">Business unit</label><select id="runit" className="field" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">All business units</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}<option value="none">Not assigned</option></select>
-        <p className="text-sm mt-1 text-ink/75">A record belongs to the business unit of its department. Link departments to business units on the Departments page.</p></Card>
+        <p className="text-sm mt-1 text-muted">A record belongs to the business unit of its department. Link departments to business units on the Departments page.</p></Card>
       {err && <Alert>{err}</Alert>}
-      {byUnit && <Card><h2 className="text-xl font-bold text-plum mb-2">By business unit</h2><ul className="divide-y divide-plum-100" aria-label="Money by business unit">{byUnit.rows.map((x: any) => (
+      {byUnit && <Card><h2 className="text-xl font-bold text-heading mb-2">By business unit</h2><ul className="divide-y divide-line" aria-label="Money by business unit">{byUnit.rows.map((x: any) => (
         <li key={x.businessUnit.id ?? 'none'} className="py-3"><p className="font-semibold">{x.businessUnit.name}</p><p className="text-sm">Invoiced {money(x.figures.invoiced)} · Collected {money(x.figures.collected)} · Expenses {money(x.figures.expenses)} · Owed {money(x.figures.outstandingReceivables)} · Profit estimate {money(x.figures.profitEstimate)}</p></li>))}
         <li className="py-3"><p className="font-semibold">All together</p><p className="text-sm">Invoiced {money(byUnit.overall.invoiced)} · Collected {money(byUnit.overall.collected)} · Expenses {money(byUnit.overall.expenses)} · Owed {money(byUnit.overall.outstandingReceivables)} · Profit estimate {money(byUnit.overall.profitEstimate)}</p></li></ul>
-        <p className="text-sm mt-2 text-ink/75">{byUnit.note}</p></Card>}
+        <p className="text-sm mt-2 text-muted">{byUnit.note}</p></Card>}
       {fin && <>
         <p className="font-semibold">Money report for {fmtDate(fin.range.from)} to {fmtDate(fin.range.to)}</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -112,22 +115,22 @@ export function Reports() {
           <Stat label="Expenses recorded" value={money(fin.expenses.recorded)} note={`${money(fin.expenses.unpaid)} not yet paid`} />
           <Stat label="Profit estimate" value={money(fin.profitEstimate.amount)} note="Collected minus expenses" />
         </div>
-        <Card><h2 className="text-xl font-bold text-plum mb-2">Outstanding receivables (today)</h2><p className="text-2xl font-display font-bold">{money(fin.outstandingReceivables.amount)}</p>
+        <Card><h2 className="text-xl font-bold text-heading mb-2">Outstanding receivables (today)</h2><p className="text-2xl font-display font-bold">{money(fin.outstandingReceivables.amount)}</p>
           <p className="text-sm">{fin.outstandingReceivables.invoices} invoices with a balance; {money(fin.outstandingReceivables.overdueAmount)} overdue.</p></Card>
-        <Card><h2 className="text-xl font-bold text-plum mb-2">Recurring services</h2><p className="text-2xl font-display font-bold">{money(fin.recurring.contractedMonthly)} <span className="text-base font-normal">a month</span></p><p className="text-sm">{fin.recurring.activeServices} active. {fin.recurring.note}</p></Card>
-        {fin.expenses.byCategory.length > 0 && <Card><h2 className="text-xl font-bold text-plum mb-2">Expenses by category</h2><ul>{fin.expenses.byCategory.map((c: any) => <li key={c.category} className="flex justify-between py-1"><span>{label(c.category)}</span><span>{money(c.amount)}</span></li>)}</ul></Card>}
-        <p className="text-sm text-ink/75">{fin.invoiced.note} {fin.collected.note} {fin.profitEstimate.note}</p></>}
-      {deps && <Card><h2 className="text-xl font-bold text-plum mb-2">By department</h2><ul className="divide-y divide-plum-100">{deps.departments.map((x: any) => (
-        <li key={x.id ?? 'none'} className="py-3"><p className="font-semibold">{x.name}</p><p className="text-sm">Invoiced {money(x.invoiced)} · Collected {money(x.collected)} · Expenses {money(x.expensesRecorded)} · Profit estimate {money(x.profitEstimate)}{x.contractedMonthlyRecurring ? ` · Recurring ${money(x.contractedMonthlyRecurring)}/mo` : ''}</p></li>))}</ul><p className="text-sm mt-2 text-ink/75">{deps.note}</p></Card>}
-      {out && out.invoices.length > 0 && <Card><h2 className="text-xl font-bold text-plum mb-2">Invoices with a balance due</h2>
-        <ul className="divide-y divide-plum-100">{out.invoices.map((i: any) => <li key={i.id}><Link to={`/invoices/${i.id}`} className="flex flex-wrap justify-between gap-2 py-3 min-h-12"><span>{i.number} · {i.clientName}{i.dueDate ? ` · due ${fmtDate(i.dueDate)}` : ''}</span><span className={i.overdue ? 'text-[#8a1c14] font-semibold' : ''}>{money(i.outstanding)}</span></Link></li>)}</ul></Card>}
+        <Card><h2 className="text-xl font-bold text-heading mb-2">Recurring services</h2><p className="text-2xl font-display font-bold">{money(fin.recurring.contractedMonthly)} <span className="text-base font-normal">a month</span></p><p className="text-sm">{fin.recurring.activeServices} active. {fin.recurring.note}</p></Card>
+        {fin.expenses.byCategory.length > 0 && <Card><h2 className="text-xl font-bold text-heading mb-2">Expenses by category</h2><ul>{fin.expenses.byCategory.map((c: any) => <li key={c.category} className="flex justify-between py-1"><span>{label(c.category)}</span><span>{money(c.amount)}</span></li>)}</ul></Card>}
+        <p className="text-sm text-muted">{fin.invoiced.note} {fin.collected.note} {fin.profitEstimate.note}</p></>}
+      {deps && <Card><h2 className="text-xl font-bold text-heading mb-2">By department</h2><ul className="divide-y divide-line">{deps.departments.map((x: any) => (
+        <li key={x.id ?? 'none'} className="py-3"><p className="font-semibold">{x.name}</p><p className="text-sm">Invoiced {money(x.invoiced)} · Collected {money(x.collected)} · Expenses {money(x.expensesRecorded)} · Profit estimate {money(x.profitEstimate)}{x.contractedMonthlyRecurring ? ` · Recurring ${money(x.contractedMonthlyRecurring)}/mo` : ''}</p></li>))}</ul><p className="text-sm mt-2 text-muted">{deps.note}</p></Card>}
+      {out && out.invoices.length > 0 && <Card><h2 className="text-xl font-bold text-heading mb-2">Invoices with a balance due</h2>
+        <ul className="divide-y divide-line">{out.invoices.map((i: any) => <li key={i.id}><Link to={`/invoices/${i.id}`} className="flex flex-wrap justify-between gap-2 py-3 min-h-12"><span>{i.number} · {i.clientName}{i.dueDate ? ` · due ${fmtDate(i.dueDate)}` : ''}</span><span className={i.overdue ? 'text-bad-fg font-semibold' : ''}>{money(i.outstanding)}</span></Link></li>)}</ul></Card>}
       {sales && <>
         <p className="font-semibold">Sales and delivery for {fmtDate(sales.range.from)} to {fmtDate(sales.range.to)}</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Stat label="Leads created" value={sales.leads.created} /><Stat label="Converted to clients" value={sales.leads.convertedToClients} />
           <Stat label="Conversion" value={sales.leads.conversionPercent == null ? 'No data' : `${sales.leads.conversionPercent}%`} /><Stat label="Projects completed" value={sales.projects.completedInRange} /></div>
-        <Card><h2 className="text-xl font-bold text-plum mb-2">Leads by source</h2>{sales.bySource.length === 0 ? <p>No leads in this range.</p> : <ul>{sales.bySource.map((s: any) => <li key={s.source} className="flex justify-between py-1"><span>{s.source}</span><span>{s.count}</span></li>)}</ul>}</Card>
-        <p className="text-sm text-ink/75">{sales.leads.note}</p></>}
+        <Card><h2 className="text-xl font-bold text-heading mb-2">Leads by source</h2>{sales.bySource.length === 0 ? <p>No leads in this range.</p> : <ul>{sales.bySource.map((s: any) => <li key={s.source} className="flex justify-between py-1"><span>{s.source}</span><span>{s.count}</span></li>)}</ul>}</Card>
+        <p className="text-sm text-muted">{sales.leads.note}</p></>}
       {!fin && !sales && <p>You do not have access to any reports.</p>}
     </div>
   );
@@ -135,7 +138,11 @@ export function Reports() {
 
 export function More() {
   const { can } = useAuth();
-  const links = [['/team', 'Team', can('users.manage')], ['/support', 'Support', can('support.read')], ['/departments', 'Departments', true], ['/products', 'Products', can('products.manage')], ['/recurring', 'Recurring services', can('finance.read')], ['/pipeline', 'Pipeline', can('leads.read')], ['/lead-manager', 'Lead Manager', can('leadmanager.read')], ['/activity', 'Activity log', can('audit.read')], ['/clients', 'Clients', can('clients.read')], ['/proposals', 'Proposals', can('proposals.read')], ['/invoices', 'Invoices', can('finance.read')],
-    ['/expenses', 'Expenses', can('finance.read')], ['/reports', 'Reports', can('reports.read') || can('finance.read')], ['/group', 'JD Group', can('group_reports.read')], ['/governance', 'Governance', can('group_reports.read')], ['/tasks', 'Tasks', can('projects.read')], ['/ai-providers', 'AI providers', can('ai_providers.manage')], ['/recruitment', 'Recruitment', can('recruitment.read')], ['/attendance', 'Attendance', can('attendance.self') || can('attendance.manage')], ['/marketing', 'Marketing', can('marketing.read')], ['/documents', 'Documents', can('documents.read')], ['/settings', 'Settings', can('settings.manage')]] as const;
-  return <div className="grid gap-3"><h1 className="text-3xl font-bold text-plum">More</h1>{links.filter((l) => l[2]).map(([to, t]) => <Link key={to} to={to} className="btn btn-ghost text-plum justify-start">{t}</Link>)}</div>;
+  const groups = buildNav(can);
+  return (
+    <div className="grid gap-6"><PageHeader title="More" subtitle="Every area you have access to." />
+      {groups.map((g) => <section key={g.key} aria-label={g.label} className="grid gap-2"><h2 className="text-sm font-bold uppercase tracking-wider text-muted">{g.label}</h2>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{g.items.map((i) => <Link key={i.to} to={i.to} className="card flex min-h-14 items-center gap-3 px-4 font-semibold text-heading hover:bg-tint"><span className="grid size-9 place-items-center rounded-lg bg-tint"><Icon name={i.icon} size={18} /></span>{i.label}<Icon name="chevron-right" size={16} className="ml-auto text-muted" /></Link>)}</div></section>)}
+    </div>
+  );
 }

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDate, label } from '../api';
 import { useAuth } from '../auth';
-import { Alert, Badge, Card, Field, Spinner, clientLabel, useClients, useDepartments, useTeam } from '../ui';
+import { Alert, Badge, Card, EmptyState, Field, PageHeader, Spinner, clientLabel, useClients, useDepartments, useTeam } from '../ui';
+import { ask } from '../components/overlay';
 
 const STATUSES = ['planning', 'active', 'on_hold', 'completed', 'cancelled'];
 const tone = (s: string) => (s === 'active' ? 'plum' : s === 'completed' ? 'green' : 'grey') as 'plum' | 'green' | 'grey';
@@ -54,19 +55,20 @@ export function Projects() {
   }, [q, status, archived]);
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-plum">Projects</h1>{can('projects.write') && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'New project'}</button>}</div>
-      {adding && <Card><h2 className="text-xl font-bold text-plum mb-3">New project</h2><ProjectForm onSaved={(id) => nav(`/projects/${id}`)} /></Card>}
+      <PageHeader title="Projects" actions={can('projects.write') && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'New project'}</button>} />
+      {adding && <Card><h2 className="text-xl font-bold text-heading mb-3">New project</h2><ProjectForm onSaved={(id) => nav(`/projects/${id}`)} /></Card>}
       <Card className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2"><label htmlFor="pq" className="font-semibold block">Search</label><input id="pq" type="search" className="field" placeholder="Project or client name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div><label htmlFor="ps" className="font-semibold block">Status</label><select id="ps" className="field" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></div>
         <label className="flex items-center gap-3 min-h-11"><input type="checkbox" className="size-5" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>
       </Card>
       {err && <Alert>{err}</Alert>}
-      {!data ? <Spinner /> : <Card>{data.projects.length === 0 ? <p>No projects yet. Create one for a client to start tracking milestones and tasks.</p> :
-        <ul className="divide-y divide-plum-100">{data.projects.map((p: any) => (
-          <li key={p.id}><Link to={`/projects/${p.id}`} className="block py-3 min-h-14">
+      {!data ? <Spinner /> : <Card>{data.projects.length === 0 ? <EmptyState icon="briefcase">No projects yet. Create one for a client to start tracking milestones and tasks.</EmptyState> :
+        <ul className="divide-y divide-line">{data.projects.map((p: any) => (
+          <li key={p.id}><Link to={`/projects/${p.id}`} className="list-row">
             <div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{p.name}<span className="font-normal"> · {p.clientName}</span></span><Badge tone={tone(p.status)}>{label(p.status)}</Badge></div>
-            <p className="text-sm mt-1">Tasks {p.taskDone}/{p.taskTotal}{p.dueDate ? ` · Due ${fmtDate(p.dueDate)}` : ''}{p.overdue ? ' (overdue)' : ''}{p.ownerName ? ` · ${p.ownerName}` : ''}</p></Link></li>))}</ul>}</Card>}
+            <p className="text-sm mt-1">Tasks {p.taskDone}/{p.taskTotal}{p.dueDate ? ` · Due ${fmtDate(p.dueDate)}` : ''}{p.overdue ? ' (overdue)' : ''}{p.ownerName ? ` · ${p.ownerName}` : ''}</p>
+            {p.taskTotal > 0 && <div className="h-1.5 rounded-full bg-subtle mt-2 overflow-hidden" role="img" aria-label={`${p.taskDone} of ${p.taskTotal} tasks done`}><div className="h-1.5 rounded-full bg-plum" style={{ width: `${Math.round((p.taskDone / p.taskTotal) * 100)}%` }} /></div>}</Link></li>))}</ul>}</Card>}
     </div>
   );
 }
@@ -87,42 +89,42 @@ export function ProjectDetail() {
       <Link to="/projects" className="inline-flex min-h-11 items-center underline">All projects</Link>
       {err && <Alert>{err}</Alert>}
       <Card>
-        <div className="flex flex-wrap justify-between gap-2"><div><h1 className="text-3xl font-bold text-plum">{p.name}</h1><p><Link className="underline inline-flex min-h-11 items-center" to={`/clients/${p.clientId}`}>{p.clientName}</Link></p></div>
+        <div className="flex flex-wrap justify-between gap-2"><div><h1>{p.name}</h1><p><Link className="underline inline-flex min-h-11 items-center" to={`/clients/${p.clientId}`}>{p.clientName}</Link></p></div>
           <div className="flex gap-2">{p.archivedAt && <Badge tone="grey">Archived</Badge>}<Badge tone={tone(p.status)}>{label(p.status)}</Badge><Badge tone="grey">{label(p.priority)} priority</Badge></div></div>
         <p className="mt-3 text-sm">{[p.startDate && `Starts ${fmtDate(p.startDate)}`, p.dueDate && `Due ${fmtDate(p.dueDate)}${p.overdue ? ' (overdue)' : ''}`, p.divisionName && `Department: ${p.divisionName}`, p.ownerName && `Responsible: ${p.ownerName}`].filter(Boolean).join(' · ')}</p>
         {p.description && <p className="mt-3 whitespace-pre-wrap break-words">{p.description}</p>}
-        {p.internalNotes && <p className="mt-3 rounded-lg bg-mist p-3 whitespace-pre-wrap break-words"><strong>Internal notes: </strong>{p.internalNotes}</p>}
+        {p.internalNotes && <p className="mt-3 rounded-lg bg-subtle p-3 whitespace-pre-wrap break-words"><strong>Internal notes: </strong>{p.internalNotes}</p>}
       </Card>
       {w && <Card className="grid gap-3">
         <div><label htmlFor="pstat" className="font-semibold block">Status</label><select id="pstat" className="field" value={p.status} onChange={(e) => act(() => api(`/admin/projects/${p.id}`, { method: 'PATCH', body: { status: e.target.value } }))}>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></div>
         <label className="flex items-start gap-3 min-h-11"><input type="checkbox" className="size-5 mt-1" checked={p.clientVisible} onChange={(e) => act(() => api(`/admin/projects/${p.id}`, { method: 'PATCH', body: { clientVisible: e.target.checked } }))} /><span>Show this project in the client portal (milestones and shared files only; internal notes and tasks are never shown)</span></label>
-        <div className="flex flex-col sm:flex-row gap-3"><button className="btn btn-ghost text-plum" onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit project'}</button>
-          {p.archivedAt ? <button className="btn btn-ghost text-plum" onClick={() => act(() => api(`/admin/projects/${p.id}/restore`, { method: 'POST', body: {} }))}>Restore</button>
-            : <button className="btn btn-ghost text-plum" onClick={() => { if (confirm('Archive this project? You can restore it later.')) act(() => api(`/admin/projects/${p.id}/archive`, { method: 'POST', body: {} })); }}>Archive</button>}</div>
+        <div className="flex flex-col sm:flex-row gap-3"><button className="btn btn-ghost text-heading" onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit project'}</button>
+          {p.archivedAt ? <button className="btn btn-ghost text-heading" onClick={() => act(() => api(`/admin/projects/${p.id}/restore`, { method: 'POST', body: {} }))}>Restore</button>
+            : <button className="btn btn-ghost text-heading" onClick={async () => { if (await ask('Archive this project? You can restore it later.')) act(() => api(`/admin/projects/${p.id}/archive`, { method: 'POST', body: {} })); }}>Archive</button>}</div>
         {editing && <ProjectForm initial={p} onSaved={() => { setEditing(false); load(); }} />}
       </Card>}
-      <Card><h2 className="text-xl font-bold text-plum mb-3">Milestones and deliverables</h2>
-        {d.milestones.length === 0 ? <p>No milestones yet.</p> : <ul className="divide-y divide-plum-100">{d.milestones.map((m: any) => (
+      <Card><h2 className="text-xl font-bold text-heading mb-3">Milestones and deliverables</h2>
+        {d.milestones.length === 0 ? <p>No milestones yet.</p> : <ul className="divide-y divide-line">{d.milestones.map((m: any) => (
           <li key={m.id} className="py-2 flex flex-wrap items-center justify-between gap-3">
             <label className="flex items-start gap-3 min-h-11"><input type="checkbox" className="size-5 mt-1.5" checked={m.status === 'done'} disabled={!w} onChange={(e) => act(() => api(`/admin/milestones/${m.id}`, { method: 'PATCH', body: { status: e.target.checked ? 'done' : 'pending' } }))} />
               <span><span className={m.status === 'done' ? 'line-through' : 'font-semibold'}>{m.title}</span>{m.dueDate && <span className="block text-sm">Due {fmtDate(m.dueDate)}</span>}</span></label>
-            {w && <button className="btn btn-ghost text-plum" aria-label={`Delete milestone ${m.title}`} onClick={() => { if (confirm('Delete this milestone?')) act(() => api(`/admin/milestones/${m.id}`, { method: 'DELETE' })); }}>Delete</button>}</li>))}</ul>}
-        {w && <form className="grid gap-3 mt-4 border-t border-plum-100 pt-4" aria-label="Add milestone" onSubmit={ms.submit((fd) => ({ title: fd.get('mtitle'), dueDate: fd.get('mdue') }))}>
+            {w && <button className="btn btn-ghost text-heading" aria-label={`Delete milestone ${m.title}`} onClick={async () => { if (await ask('Delete this milestone?')) act(() => api(`/admin/milestones/${m.id}`, { method: 'DELETE' })); }}>Delete</button>}</li>))}</ul>}
+        {w && <form className="grid gap-3 mt-4 border-t border-line pt-4" aria-label="Add milestone" onSubmit={ms.submit((fd) => ({ title: fd.get('mtitle'), dueDate: fd.get('mdue') }))}>
           {ms.err && <Alert>{ms.err}</Alert>}
           <Field id="mtitle" label="New milestone"><input id="mtitle" name="mtitle" className="field" required /></Field>
           <Field id="mdue" label="Due date"><input id="mdue" name="mdue" type="date" className="field" /></Field>
-          <button className="btn btn-ghost text-plum" disabled={ms.busy}>Add milestone</button></form>}
+          <button className="btn btn-ghost text-heading" disabled={ms.busy}>Add milestone</button></form>}
       </Card>
-      <Card><h2 className="text-xl font-bold text-plum mb-3">Tasks</h2>
-        {d.tasks.length === 0 ? <p>No tasks yet.</p> : <ul className="divide-y divide-plum-100">{d.tasks.map((t: any) => (
+      <Card><h2 className="text-xl font-bold text-heading mb-3">Tasks</h2>
+        {d.tasks.length === 0 ? <p>No tasks yet.</p> : <ul className="divide-y divide-line">{d.tasks.map((t: any) => (
           <li key={t.id} className="py-3 grid gap-2">
             <div className="flex flex-wrap justify-between gap-2"><span className={t.status === 'done' ? 'line-through' : 'font-semibold'}>{t.title}</span>{t.overdue && <Badge tone="red">Overdue</Badge>}</div>
             <p className="text-sm">{[t.assigneeName, t.dueDate && `Due ${fmtDate(t.dueDate)}`, `${label(t.priority)} priority`].filter(Boolean).join(' · ')}</p>
             {w && <div className="grid gap-2 sm:grid-cols-3">
               <select aria-label={`Status of ${t.title}`} className="field" value={t.status} onChange={(e) => act(() => api(`/admin/tasks/${t.id}`, { method: 'PATCH', body: { status: e.target.value } }))}>{['todo', 'in_progress', 'done'].map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>
               <select aria-label={`Assignee of ${t.title}`} className="field" value={t.assigneeId ?? ''} onChange={(e) => act(() => api(`/admin/tasks/${t.id}`, { method: 'PATCH', body: { assigneeId: e.target.value || null } }))}><option value="">Unassigned</option>{team.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}</select>
-              <button className="btn btn-ghost text-plum" onClick={() => { if (confirm('Delete this task?')) act(() => api(`/admin/tasks/${t.id}`, { method: 'DELETE' })); }}>Delete task</button></div>}</li>))}</ul>}
-        {w && <form className="grid gap-3 mt-4 border-t border-plum-100 pt-4" aria-label="Add task" onSubmit={tk.submit((fd) => ({ title: fd.get('ttitle'), assigneeId: fd.get('tassignee'), dueDate: fd.get('tdue'), priority: fd.get('tprio'), milestoneId: fd.get('tms') }))}>
+              <button className="btn btn-ghost text-heading" onClick={async () => { if (await ask('Delete this task?')) act(() => api(`/admin/tasks/${t.id}`, { method: 'DELETE' })); }}>Delete task</button></div>}</li>))}</ul>}
+        {w && <form className="grid gap-3 mt-4 border-t border-line pt-4" aria-label="Add task" onSubmit={tk.submit((fd) => ({ title: fd.get('ttitle'), assigneeId: fd.get('tassignee'), dueDate: fd.get('tdue'), priority: fd.get('tprio'), milestoneId: fd.get('tms') }))}>
           {tk.err && <Alert>{tk.err}</Alert>}
           <Field id="ttitle" label="New task"><input id="ttitle" name="ttitle" className="field" required /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -130,7 +132,7 @@ export function ProjectDetail() {
             <Field id="tdue" label="Due date"><input id="tdue" name="tdue" type="date" className="field" /></Field>
             <Field id="tprio" label="Priority"><select id="tprio" name="tprio" className="field" defaultValue="medium">{['low', 'medium', 'high'].map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>
             <Field id="tms" label="Milestone"><select id="tms" name="tms" className="field" defaultValue=""><option value="">None</option>{d.milestones.map((m: any) => <option key={m.id} value={m.id}>{m.title}</option>)}</select></Field></div>
-          <button className="btn btn-ghost text-plum" disabled={tk.busy}>Add task</button></form>}
+          <button className="btn btn-ghost text-heading" disabled={tk.busy}>Add task</button></form>}
       </Card>
     </div>
   );

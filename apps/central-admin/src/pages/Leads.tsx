@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, apiUrl, ApiError, fmtDate, inr, SERVICES, todayIST } from '../api';
 import { useAuth } from '../auth';
-import { Alert, Badge, Card, Field, Spinner, useDepartments } from '../ui';
+import { Icon } from '../components/icons';
+import { useIsDesktop } from '../components/useMediaQuery';
+import { Alert, Badge, Card, EmptyState, Field, PageHeader, Skeleton, useDepartments } from '../ui';
 
 export function LeadForm({ initial, onSaved, submitLabel }: { initial?: any; onSaved: (id?: number) => void; submitLabel: string }) {
   const [fields, setFields] = useState<Record<string, string>>({}); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
@@ -51,17 +53,17 @@ export function LeadForm({ initial, onSaved, submitLabel }: { initial?: any; onS
 export function LeadRow({ l }: { l: any }) {
   const due = l.nextFollowUp && l.nextFollowUp <= todayIST() && !l.stage.isWon && !l.stage.isLost;
   return (
-    <li><Link to={`/leads/${l.id}`} className="block py-3 min-h-14">
+    <li><Link to={`/leads/${l.id}`} className="list-row">
       <div className="flex items-start justify-between gap-2"><span className="font-semibold">{l.name}{l.company ? <span className="font-normal"> · {l.company}</span> : null}</span><Badge tone={l.stage.isWon ? 'green' : l.stage.isLost ? 'grey' : 'plum'}>{l.stage.name}</Badge></div>
       <div className="text-sm mt-1 flex flex-wrap gap-x-4 gap-y-1">
         <span>{l.service}</span>{l.estimatedValue != null && <span>{inr(l.estimatedValue)}</span>}
-        {l.nextFollowUp && <span className={due ? 'text-[#8a1c14] font-semibold' : ''}>Follow up {fmtDate(l.nextFollowUp)}{due ? ' (due)' : ''}</span>}
+        {l.nextFollowUp && <span className={due ? 'text-bad-fg font-semibold' : ''}>Follow up {fmtDate(l.nextFollowUp)}{due ? ' (due)' : ''}</span>}
       </div></Link></li>
   );
 }
 
 export default function Leads() {
-  const { can } = useAuth(); const nav = useNavigate();
+  const { can } = useAuth(); const nav = useNavigate(); const desktop = useIsDesktop();
   const [q, setQ] = useState(''); const [stage, setStage] = useState(''); const [followUp, setFollowUp] = useState(''); const [archived, setArchived] = useState(false); const [page, setPage] = useState(1);
   const [stages, setStages] = useState<any[]>([]); const [data, setData] = useState<any>(null); const [err, setErr] = useState(''); const [adding, setAdding] = useState(false);
   useEffect(() => { api('/admin/pipeline/stages').then((r) => setStages(r.stages)).catch(() => undefined); }, []);
@@ -73,23 +75,33 @@ export default function Leads() {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-plum">Leads</h1>
-        {can('leads.write') && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'Add lead'}</button>}</div>
-      {adding && <Card><h2 className="text-xl font-bold text-plum mb-3">New lead</h2><LeadForm submitLabel="Save lead" onSaved={(id) => nav(`/leads/${id}`)} /></Card>}
+      <PageHeader title="Leads" subtitle={data ? `${data.total} ${data.total === 1 ? 'lead' : 'leads'}${archived ? ' (archived)' : ''}` : undefined}
+        actions={can('leads.write') ? <button className="btn btn-primary" onClick={() => setAdding(!adding)}><Icon name={adding ? 'x' : 'plus'} size={18} />{adding ? 'Close' : 'Add lead'}</button> : undefined} />
+      {adding && <Card><h2 className="text-xl font-bold mb-3">New lead</h2><LeadForm submitLabel="Save lead" onSaved={(id) => nav(`/leads/${id}`)} /></Card>}
       <Card className="grid gap-3 sm:grid-cols-4">
         <div className="sm:col-span-2"><label htmlFor="q" className="font-semibold block">Search</label><input id="q" className="field" type="search" placeholder="Name, email, phone or company" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} /></div>
         <div><label htmlFor="st" className="font-semibold block">Stage</label><select id="st" className="field" value={stage} onChange={(e) => { setStage(e.target.value); setPage(1); }}><option value="">All stages</option>{stages.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></div>
         <div><label htmlFor="fu" className="font-semibold block">Follow-up</label><select id="fu" className="field" value={followUp} onChange={(e) => { setFollowUp(e.target.value); setPage(1); }}><option value="">Any</option><option value="due">Due now</option><option value="upcoming">Upcoming</option></select></div>
         <label className="flex items-center gap-3 min-h-11"><input type="checkbox" className="size-5" checked={archived} onChange={(e) => { setArchived(e.target.checked); setPage(1); }} />Show archived</label>
-        {can('leads.export') && <a className="btn btn-ghost text-plum sm:col-start-4" href={apiUrl(`/admin/leads/export.csv?${qs()}`)}>Export CSV</a>}
+        {can('leads.export') && <a className="btn btn-ghost text-heading sm:col-start-4" href={apiUrl(`/admin/leads/export.csv?${qs()}`)}>Export CSV</a>}
       </Card>
       {err && <Alert>{err}</Alert>}
-      {!data ? <Spinner /> : (
-        <Card>{data.leads.length === 0 ? <p>No leads match. {can('leads.write') ? 'Add one, or wait for enquiries from the website.' : ''}</p> :
-          <ul className="divide-y divide-plum-100">{data.leads.map((l: any) => <LeadRow key={l.id} l={l} />)}</ul>}</Card>)}
+      {!data ? <Card role="status" aria-label="Loading leads" className="grid gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</Card> : data.leads.length === 0 ?
+        <Card><EmptyState icon="target" title="No leads match">{can('leads.write') ? 'Add one, or wait for enquiries from the website.' : 'Try a different search or filter.'}</EmptyState></Card> : (<>
+        {desktop ? <div className="card overflow-hidden"><div className="table-wrap"><table>
+          <thead><tr><th scope="col">Lead</th><th scope="col">Service</th><th scope="col">Stage</th><th scope="col" className="text-right">Estimate</th><th scope="col">Follow-up</th></tr></thead>
+          <tbody>{data.leads.map((l: any) => { const due = l.nextFollowUp && l.nextFollowUp <= todayIST() && !l.stage.isWon && !l.stage.isLost; return (
+            <tr key={l.id}>
+              <td><Link to={`/leads/${l.id}`} className="font-semibold text-heading hover:underline">{l.name}</Link>{l.company && <span className="block text-sm text-muted">{l.company}</span>}</td>
+              <td>{l.service}</td>
+              <td><Badge tone={l.stage.isWon ? 'green' : l.stage.isLost ? 'grey' : 'plum'}>{l.stage.name}</Badge></td>
+              <td className="text-right whitespace-nowrap">{l.estimatedValue != null ? inr(l.estimatedValue) : <span className="text-muted">–</span>}</td>
+              <td className="whitespace-nowrap">{l.nextFollowUp ? <span className={due ? 'text-bad-fg font-semibold' : ''}>{fmtDate(l.nextFollowUp)}{due ? ' (due)' : ''}</span> : <span className="text-muted">–</span>}</td>
+            </tr>); })}</tbody></table></div></div> :
+        <Card className="!p-0 px-4"><ul className="divide-y divide-line">{data.leads.map((l: any) => <LeadRow key={l.id} l={l} />)}</ul></Card>}</>)}
       {data && data.total > data.pageSize && (
-        <div className="flex items-center justify-between"><button className="btn btn-ghost text-plum" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-          <span>Page {page} of {pages}</span><button className="btn btn-ghost text-plum" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></div>)}
+        <div className="flex items-center justify-between"><button className="btn btn-ghost text-heading" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span>Page {page} of {pages}</span><button className="btn btn-ghost text-heading" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></div>)}
     </div>
   );
 }

@@ -7,8 +7,8 @@ import { Alert, Field } from '../ui';
 function Shell({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-plum grid place-items-center p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 grid gap-4">
-        <div><p className="font-display text-sm font-bold text-plum">JD Web Studios</p><h1 className="text-2xl font-bold text-plum">{title}</h1>{sub && <p className="text-sm text-ink/75 mt-1">{sub}</p>}</div>{children}
+      <div className="w-full max-w-sm rounded-2xl bg-surface p-6 grid gap-4">
+        <div><p className="font-display text-sm font-bold text-heading">JD Web Studios</p><h1 className="text-2xl font-bold text-heading">{title}</h1>{sub && <p className="text-sm text-muted mt-1">{sub}</p>}</div>{children}
       </div>
     </div>
   );

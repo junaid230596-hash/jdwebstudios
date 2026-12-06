@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDate } from '../api';
 import { useAuth } from '../auth';
-import { Alert, Badge, Card, Field, Spinner } from '../ui';
+import { Alert, Badge, Card, EmptyState, Field, Spinner } from '../ui';
+import { ask } from '../components/overlay';
 import { NoteForm, Timeline } from './LeadDetail';
 import { ClientPortalSection } from './PortalAdmin';
 
@@ -43,17 +44,17 @@ export function Clients() {
   }, [q, archived]);
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-plum">Clients</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1>Clients</h1>
         {can('clients.write') && <button className="btn btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Close' : 'Add client'}</button>}</div>
-      {adding && <Card><h2 className="text-xl font-bold text-plum mb-3">New client</h2><ClientForm submitLabel="Save client" onSaved={(id) => nav(`/clients/${id}`)} /></Card>}
+      {adding && <Card><h2 className="text-xl font-bold text-heading mb-3">New client</h2><ClientForm submitLabel="Save client" onSaved={(id) => nav(`/clients/${id}`)} /></Card>}
       <Card className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2"><label htmlFor="cq" className="font-semibold block">Search</label><input id="cq" type="search" className="field" placeholder="Name, email, phone or company" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <label className="flex items-center gap-3 min-h-11 sm:self-end"><input type="checkbox" className="size-5" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>
       </Card>
       {err && <Alert>{err}</Alert>}
-      {!data ? <Spinner /> : <Card>{data.clients.length === 0 ? <p>No clients yet. Convert a won lead, or add one directly.</p> :
-        <ul className="divide-y divide-plum-100">{data.clients.map((c: any) => (
-          <li key={c.id}><Link to={`/clients/${c.id}`} className="block py-3 min-h-14"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{c.name}{c.company ? <span className="font-normal"> · {c.company}</span> : null}</span>
+      {!data ? <Spinner /> : <Card>{data.clients.length === 0 ? <EmptyState icon="users">No clients yet. Convert a won lead, or add one directly.</EmptyState> :
+        <ul className="divide-y divide-line">{data.clients.map((c: any) => (
+          <li key={c.id}><Link to={`/clients/${c.id}`} className="list-row"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{c.name}{c.company ? <span className="font-normal"> · {c.company}</span> : null}</span>
             <Badge tone={c.status === 'active' ? 'green' : 'grey'}>{c.status}</Badge></div><p className="text-sm">{[c.phone, c.email].filter(Boolean).join(' · ')}</p></Link></li>))}</ul>}</Card>}
     </div>
   );
@@ -73,25 +74,25 @@ export function ClientDetail() {
       <Link to="/clients" className="inline-flex min-h-11 items-center underline">All clients</Link>
       {err && <Alert>{err}</Alert>}
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-2"><div><h1 className="text-3xl font-bold text-plum">{c.name}</h1>{c.company && <p>{c.company}</p>}</div>
+        <div className="flex flex-wrap items-start justify-between gap-2"><div><h1>{c.name}</h1>{c.company && <p>{c.company}</p>}</div>
           <div className="flex gap-2">{c.archivedAt && <Badge tone="grey">Archived</Badge>}<Badge tone={c.status === 'active' ? 'green' : 'grey'}>{c.status}</Badge></div></div>
         <dl className="mt-4 grid gap-2 sm:grid-cols-2">
-          {c.phone && <div><dt className="text-sm text-ink/75">Phone</dt><dd><a className="underline inline-flex min-h-11 items-center" href={`tel:${c.phone}`}>{c.phone}</a></dd></div>}
-          {c.email && <div><dt className="text-sm text-ink/75">Email</dt><dd className="break-all"><a className="underline inline-flex min-h-11 items-center" href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
-          <div><dt className="text-sm text-ink/75">Client since</dt><dd>{fmtDate(String(c.createdAt).slice(0, 10))}</dd></div>
-          {c.sourceLeadId && <div><dt className="text-sm text-ink/75">Came from</dt><dd><Link className="underline inline-flex min-h-11 items-center" to={`/leads/${c.sourceLeadId}`}>Lead #{c.sourceLeadId}</Link></dd></div>}
+          {c.phone && <div><dt className="text-sm text-muted">Phone</dt><dd><a className="underline inline-flex min-h-11 items-center" href={`tel:${c.phone}`}>{c.phone}</a></dd></div>}
+          {c.email && <div><dt className="text-sm text-muted">Email</dt><dd className="break-all"><a className="underline inline-flex min-h-11 items-center" href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
+          <div><dt className="text-sm text-muted">Client since</dt><dd>{fmtDate(String(c.createdAt).slice(0, 10))}</dd></div>
+          {c.sourceLeadId && <div><dt className="text-sm text-muted">Came from</dt><dd><Link className="underline inline-flex min-h-11 items-center" to={`/leads/${c.sourceLeadId}`}>Lead #{c.sourceLeadId}</Link></dd></div>}
         </dl>
-        {c.notes && <p className="mt-3 rounded-lg bg-mist p-3 whitespace-pre-wrap break-words">{c.notes}</p>}
-        <p className="mt-3 text-sm text-ink/75">Projects, proposals and invoices will be listed here when those modules are built.</p>
+        {c.notes && <p className="mt-3 rounded-lg bg-subtle p-3 whitespace-pre-wrap break-words">{c.notes}</p>}
+        <p className="mt-3 text-sm text-muted">Projects, proposals and invoices will be listed here when those modules are built.</p>
       </Card>
       {write && <Card className="grid gap-3"><div className="flex flex-col sm:flex-row gap-3">
-        <button className="btn btn-ghost text-plum" onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit details'}</button>
-        {c.archivedAt ? <button className="btn btn-ghost text-plum" onClick={() => act(() => api(`/admin/clients/${c.id}/restore`, { method: 'POST', body: {} }))}>Restore</button>
-          : <button className="btn btn-ghost text-plum" onClick={() => { if (confirm('Archive this client? You can restore them later.')) act(() => api(`/admin/clients/${c.id}/archive`, { method: 'POST', body: {} })); }}>Archive</button>}</div>
+        <button className="btn btn-ghost text-heading" onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit details'}</button>
+        {c.archivedAt ? <button className="btn btn-ghost text-heading" onClick={() => act(() => api(`/admin/clients/${c.id}/restore`, { method: 'POST', body: {} }))}>Restore</button>
+          : <button className="btn btn-ghost text-heading" onClick={async () => { if (await ask('Archive this client? You can restore them later.')) act(() => api(`/admin/clients/${c.id}/archive`, { method: 'POST', body: {} })); }}>Archive</button>}</div>
         {editing && <ClientForm initial={c} submitLabel="Save changes" onSaved={() => { setEditing(false); load(); }} />}</Card>}
-      {write && <Card><h2 className="text-xl font-bold text-plum mb-3">Add a note</h2><NoteForm path={`/admin/clients/${c.id}/notes`} onAdded={load} /></Card>}
+      {write && <Card><h2 className="text-xl font-bold text-heading mb-3">Add a note</h2><NoteForm path={`/admin/clients/${c.id}/notes`} onAdded={load} /></Card>}
       <ClientPortalSection clientId={c.id} />
-      <Card><h2 className="text-xl font-bold text-plum mb-3">Communication history</h2><Timeline items={d.notes} /></Card>
+      <Card><h2 className="text-xl font-bold text-heading mb-3">Communication history</h2><Timeline items={d.notes} /></Card>
     </div>
   );
 }
