@@ -401,3 +401,5 @@ input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:none;}
 label:has(input[type=checkbox]),label:has(input[type=radio]){min-height:44px;display:flex;align-items:center;gap:10px;}
 .cookie-banner button,#cookieBanner button,.cookie button{min-height:44px;min-width:44px;}
 .back-link{min-height:44px;}
+.announce{background:var(--ink-2);color:#fff;text-align:center;padding:10px 16px;font-size:.95rem;}
+.announce a{color:#fff;text-decoration:underline;min-height:44px;display:inline-flex;align-items:center;}

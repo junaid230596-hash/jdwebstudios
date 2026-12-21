@@ -34,7 +34,7 @@
     fetch(base + "/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (r) {
-        if (r.ok) { form.reset(); say("Thanks, we have your message. We usually reply within 48 hours.", true); }
+        if (r.ok) { if (typeof window.gtag === "function") { try { window.gtag("event", "generate_lead", { form_id: "contactForm", service: payload.service, page_path: location.pathname }); } catch (_) {} } form.reset(); say("Thanks, we have your message. We usually reply within 48 hours.", true); }
         else say((r.d && r.d.error) || "Something went wrong. Please try again or email jdwebstudios@gmail.com.", false);
       })
       .catch(function () { say("Could not reach the server. Please try again or email jdwebstudios@gmail.com.", false); })

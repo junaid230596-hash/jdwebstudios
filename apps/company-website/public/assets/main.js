@@ -209,3 +209,26 @@ var CONFIG = {
   });
 
 })();
+
+/* ==========================================================
+   JDWS conversion events (GA4). Fires only when analytics was
+   loaded after cookie consent (window.gtag exists). No personal
+   data is ever sent: only the event name and where on the site.
+   ========================================================== */
+(function(){
+  "use strict";
+  function send(name, params){
+    if(typeof window.gtag !== 'function') return;
+    try { window.gtag('event', name, params); } catch(e){}
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href]');
+    if(!a) return;
+    var href = a.getAttribute('href') || '';
+    var where = { page_path: location.pathname, link_location: a.closest('footer') ? 'footer' : a.classList.contains('float-wa') ? 'floating_button' : 'page' };
+    if(href.indexOf('wa.me/') !== -1) send('whatsapp_click', where);
+    else if(href.indexOf('mailto:') === 0) send('email_click', where);
+    else if(href.indexOf('tel:') === 0) send('phone_click', where);
+    else if(/(^|\/)contact\.html(#|$)/.test(href) && a.classList.contains('btn')) send('contact_cta_click', where);
+  });
+})();
