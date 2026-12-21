@@ -33,14 +33,14 @@ const patch = z.object({ title: z.string().trim().min(2).max(150), category: z.e
   clientId: z.preprocess((v) => (v === '' ? null : v), idSchema.nullable()), isArchived: z.boolean() }).partial().strict();
 
 /** Reads the raw upload, turning an oversize body into a clear 413 instead of a server error. */
-const rawBody: RequestHandler = (req: Request, res: Response, next: NextFunction) =>
+export const rawBody: RequestHandler = (req: Request, res: Response, next: NextFunction) =>
   raw({ type: () => true, limit: MAX_BYTES })(req, res, (err?: any) => {
     if (err?.type === 'entity.too.large') return void res.status(413).json({ error: 'That file is larger than 5 MB.' });
     if (err) return void res.status(400).json({ error: 'Could not read the upload.' });
     next();
   });
 
-function checkFile(filename: string, body: unknown): { ok: true; name: string; mime: string; buf: Buffer } | { ok: false; error: string } {
+export function checkFile(filename: string, body: unknown): { ok: true; name: string; mime: string; buf: Buffer } | { ok: false; error: string } {
   const buf = Buffer.isBuffer(body) ? body : Buffer.alloc(0);
   if (!buf.length) return { ok: false, error: 'The file is empty.' };
   const name = safeName(filename); const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';

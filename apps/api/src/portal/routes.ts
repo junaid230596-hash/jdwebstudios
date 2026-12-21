@@ -1,3 +1,5 @@
+import { testimonialInput } from '../admin/testimonials.js';
+import { issuerFor } from '../admin/issuer.js';
 import { Router, type RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -74,6 +76,25 @@ export function portalRouter(db: Db, opts: { ticketLimit: number }) {
     await audit(db, { userId: req.auth!.user.id, action: 'client.profile_updated', ip: req.ip }); res.json({ ok: true });
   }));
 
+  r.get('/testimonial', wrap(async (req, res) => {
+    const t = (await db.query('SELECT author_name, author_role, body, status FROM testimonials WHERE client_id = $1', [cid(req)])).rows[0];
+    res.json({ testimonial: t ? { authorName: t.author_name, authorRole: t.author_role, body: t.body, status: t.status } : null });
+  }));
+  // One per client. It can be changed until it is approved; a change sends it back for review.
+  r.post('/testimonial', wrap(async (req, res) => {
+    const p = testimonialInput.safeParse(req.body);
+    if (!p.success) return void res.status(400).json({ error: 'Add your name and a testimonial of 20 to 600 characters.' });
+    const u = await db.query(`INSERT INTO testimonials (client_id, author_name, author_role, body) VALUES ($1,$2,$3,$4)
+      ON CONFLICT (client_id) DO UPDATE SET author_name = EXCLUDED.author_name, author_role = EXCLUDED.author_role, body = EXCLUDED.body, status = 'pending', decided_by = NULL, decided_at = NULL, updated_at = now()
+      WHERE testimonials.status <> 'approved' RETURNING id`, [cid(req), p.data.authorName, p.data.authorRole || null, p.data.body]);
+    if (!u.rows.length) return void res.status(409).json({ error: 'Your testimonial is already published. Contact us if you would like it changed.' });
+    res.status(201).json({ ok: true });
+  }));
+
+  r.get('/knowledge', wrap(async (_req, res) => {
+    res.json({ articles: (await db.query(`SELECT id, title, body FROM kb_articles WHERE status = 'published' ORDER BY title LIMIT 100`)).rows.map((a) => ({ id: Number(a.id), title: a.title, body: a.body })) });
+  }));
+
   r.get('/dashboard', wrap(async (req, res) => {
     const c = cid(req);
     const proj = (await db.query(`SELECT count(*) FILTER (WHERE status IN ('planning','active','on_hold'))::int AS active, count(*) FILTER (WHERE status = 'completed')::int AS completed FROM projects WHERE client_id = $1 AND archived_at IS NULL AND client_visible`, [c])).rows[0];
@@ -102,11 +123,11 @@ export function portalRouter(db: Db, opts: { ticketLimit: number }) {
   }));
 
   // ---------- invoices (issued only; drafts and voided invoices stay internal) ----------
-  const INV = `SELECT i.id, i.number, i.status, to_char(i.issue_date,'YYYY-MM-DD') AS issue_date, to_char(i.due_date,'YYYY-MM-DD') AS due_date, i.subtotal_paise, i.discount_paise, i.tax_label, i.tax_rate_bp, i.tax_paise, i.total_paise, i.notes,
+  const INV = `SELECT i.currency, i.fx_rate_micro, i.original_total_minor, i.id, i.number, i.status, to_char(i.issue_date,'YYYY-MM-DD') AS issue_date, to_char(i.due_date,'YYYY-MM-DD') AS due_date, i.subtotal_paise, i.discount_paise, i.tax_label, i.tax_rate_bp, i.tax_paise, i.total_paise, i.notes,
     COALESCE((SELECT sum(amount_paise) FROM payments y WHERE y.invoice_id = i.id AND y.voided_at IS NULL),0) AS paid FROM invoices i WHERE i.client_id = $1 AND i.status = 'issued'`;
   const invOut = (x: any) => {
     const total = Number(x.total_paise), paid = Number(x.paid);
-    return { id: Number(x.id), number: x.number, issueDate: x.issue_date, dueDate: x.due_date, subtotal: rupees(x.subtotal_paise), discount: rupees(x.discount_paise), taxLabel: x.tax_label, taxRatePercent: x.tax_rate_bp == null ? null : x.tax_rate_bp / 100,
+    return { currency: x.currency, fxRate: x.fx_rate_micro == null ? null : Number(x.fx_rate_micro) / 1_000_000, originalTotal: x.original_total_minor == null ? null : Number(x.original_total_minor) / 100, id: Number(x.id), number: x.number, issueDate: x.issue_date, dueDate: x.due_date, subtotal: rupees(x.subtotal_paise), discount: rupees(x.discount_paise), taxLabel: x.tax_label, taxRatePercent: x.tax_rate_bp == null ? null : x.tax_rate_bp / 100,
       tax: rupees(x.tax_paise), total: total / 100, paid: paid / 100, outstanding: (total - paid) / 100, state: paid === 0 ? 'unpaid' : paid >= total ? 'paid' : 'partial', overdue: !!x.due_date && total - paid > 0 && x.due_date < new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), notes: x.notes };
   };
   r.get('/invoices', wrap(async (req, res) => { res.json({ invoices: (await db.query(`${INV} ORDER BY i.issue_date DESC, i.id DESC`, [cid(req)])).rows.map(invOut) }); }));
@@ -115,13 +136,14 @@ export function portalRouter(db: Db, opts: { ticketLimit: number }) {
     const x = (await db.query(`${INV} AND i.id = $2`, [cid(req), i.data])).rows[0]; if (!x) return void notFound(res, 'Invoice');
     const items = (await db.query('SELECT description, quantity_x100, unit_price_paise, line_total_paise FROM invoice_items WHERE invoice_id = $1 ORDER BY position', [i.data])).rows;
     const pays = (await db.query(`SELECT amount_paise, to_char(paid_on,'YYYY-MM-DD') AS paid_on, method, receipt_number FROM payments WHERE invoice_id = $1 AND voided_at IS NULL ORDER BY paid_on, id`, [i.data])).rows;
-    res.json({ invoice: invOut(x), items: items.map((m) => ({ description: m.description, quantity: m.quantity_x100 / 100, unitPrice: Number(m.unit_price_paise) / 100, lineTotal: Number(m.line_total_paise) / 100 })),
+    const issuer = await issuerFor(db, (await db.query('SELECT status, issuer FROM invoices WHERE id = $1', [i.data])).rows[0]);
+    res.json({ issuer, invoice: invOut(x), items: items.map((m) => ({ description: m.description, quantity: m.quantity_x100 / 100, unitPrice: Number(m.unit_price_paise) / 100, lineTotal: Number(m.line_total_paise) / 100 })),
       payments: pays.map((y) => ({ amount: rupees(y.amount_paise), paidOn: y.paid_on, method: y.method, receiptNumber: y.receipt_number })) });
   }));
 
   // ---------- proposals (sent, accepted or rejected; never drafts) ----------
-  const PR = `SELECT id, number, title, scope, amount_paise, status, to_char(valid_until,'YYYY-MM-DD') AS valid_until FROM proposals WHERE client_id = $1 AND status <> 'draft'`;
-  const prOut = (x: any) => ({ id: Number(x.id), number: x.number, title: x.title, scope: x.scope, amount: rupees(x.amount_paise), status: x.status, validUntil: x.valid_until });
+  const PR = `SELECT id, number, title, scope, amount_paise, status, to_char(valid_until,'YYYY-MM-DD') AS valid_until, issuer FROM proposals WHERE client_id = $1 AND status <> 'draft'`;
+  const prOut = (x: any) => ({ id: Number(x.id), number: x.number, title: x.title, scope: x.scope, amount: rupees(x.amount_paise), status: x.status, validUntil: x.valid_until, issuer: x.issuer });
   r.get('/proposals', wrap(async (req, res) => { res.json({ proposals: (await db.query(`${PR} ORDER BY id DESC`, [cid(req)])).rows.map(prOut) }); }));
   r.get('/proposals/:id', wrap(async (req, res) => {
     const i = idSchema.safeParse(req.params.id); if (!i.success) return void notFound(res, 'Proposal');

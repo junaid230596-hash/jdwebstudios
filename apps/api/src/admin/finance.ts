@@ -1,3 +1,5 @@
+import { currentIssuer, issuerFor } from './issuer.js';
+import { loadSettings } from './settings.js';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { Db } from '../db.js';
@@ -11,16 +13,18 @@ const num = z.union([z.string(), z.number()]);
 const EXPENSE_CATEGORIES = ['hosting', 'domains', 'software', 'marketing', 'salaries', 'contractors', 'equipment', 'travel', 'office', 'taxes_fees', 'other'] as const;
 const METHODS = ['cash', 'upi', 'bank_transfer', 'card', 'cheque', 'other'] as const;
 
+const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED'] as const;
+const toInr = (minor: number, rate: bigint) => Number((BigInt(minor) * rate + 500_000n) / 1_000_000n); // rounds half up
 const itemSchema = z.object({ description: z.string().trim().min(1).max(300), quantity: num, unitPrice: num });
 const invoiceInput = z.object({
   clientId: idSchema, projectId: z.preprocess(emptyToUndef, idSchema.nullish()), divisionId: z.preprocess(emptyToUndef, idSchema.nullish()), issueDate: dateStr, dueDate: dateStr,
-  items: z.array(itemSchema).max(50).default([]), discount: num.optional(),
+  items: z.array(itemSchema).max(50).default([]), discount: num.optional(), currency: z.enum(CURRENCIES).default('INR'), fxRate: num.optional(),
   taxLabel: optText(30), taxRatePercent: z.preprocess(emptyToUndef, z.coerce.number().min(0).max(100).multipleOf(0.01).nullish()), notes: optText(1000),
 });
 
 const INVOICE_SELECT = `SELECT i.id, i.number, i.client_id, c.name AS client_name, i.project_id, p.name AS project_name, i.division_id, dv.name AS division_name, i.status,
   to_char(i.issue_date,'YYYY-MM-DD') AS issue_date, to_char(i.due_date,'YYYY-MM-DD') AS due_date,
-  i.subtotal_paise, i.discount_paise, i.tax_label, i.tax_rate_bp, i.tax_paise, i.total_paise, i.notes, i.void_reason, i.voided_at, i.created_at,
+  i.subtotal_paise, i.discount_paise, i.tax_label, i.tax_rate_bp, i.tax_paise, i.total_paise, i.notes, i.void_reason, i.voided_at, i.created_at, i.currency, i.fx_rate_micro, i.original_total_minor, i.original_discount_minor,
   COALESCE(pp.paid, 0) AS paid_paise,
   (i.status = 'issued' AND i.due_date IS NOT NULL AND i.due_date < ${TODAY_IST} AND i.total_paise - COALESCE(pp.paid, 0) > 0) AS overdue
   FROM invoices i JOIN clients c ON c.id = i.client_id LEFT JOIN projects p ON p.id = i.project_id LEFT JOIN divisions dv ON dv.id = i.division_id
@@ -32,7 +36,7 @@ const invoiceOut = (r: any) => {
     id: Number(r.id), number: r.number, clientId: Number(r.client_id), clientName: r.client_name, projectId: r.project_id == null ? null : Number(r.project_id), projectName: r.project_name, divisionId: r.division_id, divisionName: r.division_name,
     status: r.status, issueDate: r.issue_date, dueDate: r.due_date, subtotal: rupees(r.subtotal_paise), discount: rupees(r.discount_paise),
     taxLabel: r.tax_label, taxRatePercent: r.tax_rate_bp == null ? null : r.tax_rate_bp / 100, tax: rupees(r.tax_paise), total: total / 100, paid: paid / 100, outstanding: outstanding / 100,
-    paymentState: r.status !== 'issued' ? r.status : paid === 0 ? 'unpaid' : paid >= total ? 'paid' : 'partial', overdue: r.overdue, notes: r.notes, voidReason: r.void_reason, voidedAt: r.voided_at, createdAt: r.created_at,
+    paymentState: r.status !== 'issued' ? r.status : paid === 0 ? 'unpaid' : paid >= total ? 'paid' : 'partial', overdue: r.overdue, currency: r.currency, fxRate: r.fx_rate_micro == null ? null : Number(r.fx_rate_micro) / 1_000_000, originalTotal: r.original_total_minor == null ? null : Number(r.original_total_minor) / 100, originalDiscount: r.original_discount_minor == null ? null : Number(r.original_discount_minor) / 100, notes: r.notes, voidReason: r.void_reason, voidedAt: r.voided_at, createdAt: r.created_at,
   };
 };
 const paymentOut = (r: any) => ({
@@ -40,31 +44,42 @@ const paymentOut = (r: any) => ({
   reference: r.reference, notes: r.notes, receiptNumber: r.receipt_number, voidedAt: r.voided_at, voidReason: r.void_reason, recordedBy: r.recorded_by_name,
 });
 
-type Prepared = { clientId: number; projectId: number | null; divisionId: number | null; issueDate: string | null; dueDate: string | null; items: { description: string; q: number; u: number; line: number }[];
+type Prepared = { clientId: number; projectId: number | null; divisionId: number | null; issueDate: string | null; dueDate: string | null; items: { description: string; q: number; u: number; line: number; orig: number | null }[]; currency: (typeof CURRENCIES)[number]; rateMicro: bigint | null; originalTotal: number | null; originalDiscount: number | null;
   subtotal: number; discount: number; taxLabel: string | null; taxBp: number | null; tax: number; total: number; notes: string | null };
 
 function prepare(d: z.infer<typeof invoiceInput>): Prepared | { error: string; field: string } {
-  const items: { description: string; q: number; u: number }[] = [];
-  for (const [n, it] of d.items.entries()) {
-    const q = parseQuantity(it.quantity); const u = parseMoney(it.unitPrice);
-    if (q == null) return { error: `Item ${n + 1}: quantity must be a positive number with up to 2 decimals (max 1000).`, field: 'items' };
-    if (u == null || u > MAX_PAISE) return { error: `Item ${n + 1}: price must be a valid amount in rupees with up to 2 decimals.`, field: 'items' };
-    items.push({ description: it.description, q, u });
+  // For a foreign currency, prices are typed in that currency and converted to rupees at the rate entered, so every report keeps working in rupees.
+  let rate: bigint | null = null;
+  if (d.currency !== 'INR') {
+    const m = /^(\d{1,4})(?:\.(\d{1,6}))?$/.exec(String(d.fxRate ?? '').trim());
+    rate = m ? BigInt(m[1]) * 1_000_000n + BigInt((m[2] ?? '').padEnd(6, '0') || 0) : null;
+    if (!rate || rate <= 0n) return { error: 'Enter the exchange rate: how many rupees one unit of the currency is worth, for example 83.25.', field: 'fxRate' };
   }
-  const discount = d.discount === undefined || d.discount === '' ? 0 : parseMoney(d.discount);
-  if (discount == null) return { error: 'Discount must be a valid amount in rupees.', field: 'discount' };
+  const items: { description: string; q: number; u: number; orig: number | null }[] = [];
+  for (const [n, it] of d.items.entries()) {
+    const q = parseQuantity(it.quantity); const orig = parseMoney(it.unitPrice);
+    if (q == null) return { error: `Item ${n + 1}: quantity must be a positive number with up to 2 decimals (max 1000).`, field: 'items' };
+    if (orig == null || orig > MAX_PAISE) return { error: `Item ${n + 1}: price must be a valid amount with up to 2 decimals.`, field: 'items' };
+    const u = rate ? toInr(orig, rate) : orig; if (u > MAX_PAISE) return { error: `Item ${n + 1}: the price is too large once converted to rupees.`, field: 'items' };
+    items.push({ description: it.description, q, u, orig: rate ? orig : null });
+  }
+  const discountOrig = d.discount === undefined || d.discount === '' ? 0 : parseMoney(d.discount);
+  if (discountOrig == null) return { error: 'Discount must be a valid amount.', field: 'discount' };
+  const discount = rate ? toInr(discountOrig, rate) : discountOrig;
   const bp = d.taxRatePercent ? Math.round(d.taxRatePercent * 100) : null;
   const t = computeInvoice(items.map((i) => ({ quantityX100: i.q, unitPaise: i.u })), discount, bp);
   if ('error' in t) return { error: t.error, field: 'discount' };
+  const o = rate ? computeInvoice(items.map((i) => ({ quantityX100: i.q, unitPaise: i.orig! })), discountOrig, bp) : null;
+  if (o && 'error' in o) return { error: o.error, field: 'discount' };
   if (d.issueDate && d.dueDate && d.dueDate < d.issueDate) return { error: 'Due date cannot be before the issue date.', field: 'dueDate' };
-  return { clientId: d.clientId, projectId: d.projectId ?? null, divisionId: d.divisionId ?? null, issueDate: d.issueDate ?? null, dueDate: d.dueDate ?? null,
+  return { clientId: d.clientId, projectId: d.projectId ?? null, divisionId: d.divisionId ?? null, issueDate: d.issueDate ?? null, dueDate: d.dueDate ?? null, currency: d.currency, rateMicro: rate, originalTotal: o && !('error' in o) ? o.total : null, originalDiscount: rate ? discountOrig : null,
     items: items.map((i, n) => ({ ...i, line: t.lines[n] })), subtotal: t.subtotal, discount: t.discount, taxLabel: bp ? (d.taxLabel || 'Tax') : null, taxBp: bp, tax: t.tax, total: t.total, notes: d.notes ?? null };
 }
 
 async function saveItems(tx: Db, invoiceId: number, items: Prepared['items']) {
   await tx.query('DELETE FROM invoice_items WHERE invoice_id = $1', [invoiceId]);
   for (const [n, it] of items.entries())
-    await tx.query('INSERT INTO invoice_items (invoice_id, position, description, quantity_x100, unit_price_paise, line_total_paise) VALUES ($1,$2,$3,$4,$5,$6)', [invoiceId, n, it.description, it.q, it.u, it.line]);
+    await tx.query('INSERT INTO invoice_items (invoice_id, position, description, quantity_x100, unit_price_paise, line_total_paise, original_unit_minor) VALUES ($1,$2,$3,$4,$5,$6,$7)', [invoiceId, n, it.description, it.q, it.u, it.line, it.orig]);
 }
 
 export function financeRouter(db: Db) {
@@ -83,10 +98,11 @@ export function financeRouter(db: Db) {
   }
   async function loadInvoice(id: number) {
     const inv = (await db.query(`${INVOICE_SELECT} WHERE i.id = $1`, [id])).rows[0]; if (!inv) return null;
-    const items = (await db.query('SELECT description, quantity_x100, unit_price_paise, line_total_paise FROM invoice_items WHERE invoice_id = $1 ORDER BY position', [id])).rows;
+    const items = (await db.query('SELECT description, quantity_x100, unit_price_paise, line_total_paise, original_unit_minor FROM invoice_items WHERE invoice_id = $1 ORDER BY position', [id])).rows;
     const pays = (await db.query(`SELECT y.*, to_char(y.paid_on,'YYYY-MM-DD') AS paid_on, i.number AS invoice_number, c.name AS client_name, u.full_name AS recorded_by_name FROM payments y
       JOIN invoices i ON i.id = y.invoice_id JOIN clients c ON c.id = i.client_id LEFT JOIN users u ON u.id = y.recorded_by WHERE y.invoice_id = $1 ORDER BY y.paid_on, y.id`, [id])).rows;
-    return { invoice: invoiceOut(inv), items: items.map((x) => ({ description: x.description, quantity: x.quantity_x100 / 100, unitPrice: Number(x.unit_price_paise) / 100, lineTotal: Number(x.line_total_paise) / 100 })), payments: pays.map(paymentOut) };
+    const issuer = await issuerFor(db, (await db.query('SELECT status, issuer FROM invoices WHERE id = $1', [id])).rows[0]);
+    return { issuer, invoice: invoiceOut(inv), items: items.map((x) => ({ description: x.description, quantity: x.quantity_x100 / 100, unitPrice: Number(x.unit_price_paise) / 100, originalUnitPrice: x.original_unit_minor == null ? null : Number(x.original_unit_minor) / 100, lineTotal: Number(x.line_total_paise) / 100 })), payments: pays.map(paymentOut) };
   }
 
   // ---------- invoices ----------
@@ -107,8 +123,8 @@ export function financeRouter(db: Db) {
     const pr = prepare(p.data); if ('error' in pr) return void res.status(400).json({ error: pr.error, fields: { [pr.field]: pr.error } });
     const refErr = await refsOk(pr); if (refErr) return void res.status(400).json({ error: refErr });
     const id = await db.transaction(async (tx) => {
-      const c = await tx.query(`INSERT INTO invoices (client_id, project_id, division_id, issue_date, due_date, subtotal_paise, discount_paise, tax_label, tax_rate_bp, tax_paise, total_paise, notes, created_by)
-        VALUES ($1,$2,$13,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`, [pr.clientId, pr.projectId, pr.issueDate, pr.dueDate, pr.subtotal, pr.discount, pr.taxLabel, pr.taxBp, pr.tax, pr.total, pr.notes, uid(req), pr.divisionId]);
+      const c = await tx.query(`INSERT INTO invoices (client_id, project_id, division_id, issue_date, due_date, subtotal_paise, discount_paise, tax_label, tax_rate_bp, tax_paise, total_paise, notes, created_by, currency, fx_rate_micro, original_total_minor, original_discount_minor)
+        VALUES ($1,$2,$13,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$14,$15,$16,$17) RETURNING id`, [pr.clientId, pr.projectId, pr.issueDate, pr.dueDate, pr.subtotal, pr.discount, pr.taxLabel, pr.taxBp, pr.tax, pr.total, pr.notes, uid(req), pr.divisionId, pr.currency, pr.rateMicro == null ? null : pr.rateMicro.toString(), pr.originalTotal, pr.originalDiscount]);
       await saveItems(tx, Number(c.rows[0].id), pr.items); return Number(c.rows[0].id);
     });
     await audit(db, { userId: uid(req), action: 'invoice.created', entity: 'invoice', entityId: String(id), ip: req.ip });
@@ -128,8 +144,8 @@ export function financeRouter(db: Db) {
     const code = await db.transaction(async (tx) => {
       const cur = (await tx.query('SELECT status FROM invoices WHERE id = $1 FOR UPDATE', [i.data])).rows[0];
       if (!cur) return 404; if (cur.status !== 'draft') return 409;
-      await tx.query(`UPDATE invoices SET client_id=$2, project_id=$3, division_id=$13, issue_date=$4, due_date=$5, subtotal_paise=$6, discount_paise=$7, tax_label=$8, tax_rate_bp=$9, tax_paise=$10, total_paise=$11, notes=$12, updated_at=now() WHERE id=$1`,
-        [i.data, pr.clientId, pr.projectId, pr.issueDate, pr.dueDate, pr.subtotal, pr.discount, pr.taxLabel, pr.taxBp, pr.tax, pr.total, pr.notes, pr.divisionId]);
+      await tx.query(`UPDATE invoices SET client_id=$2, project_id=$3, division_id=$13, issue_date=$4, due_date=$5, subtotal_paise=$6, discount_paise=$7, tax_label=$8, tax_rate_bp=$9, tax_paise=$10, total_paise=$11, notes=$12, currency=$14, fx_rate_micro=$15, original_total_minor=$16, original_discount_minor=$17, updated_at=now() WHERE id=$1`,
+        [i.data, pr.clientId, pr.projectId, pr.issueDate, pr.dueDate, pr.subtotal, pr.discount, pr.taxLabel, pr.taxBp, pr.tax, pr.total, pr.notes, pr.divisionId, pr.currency, pr.rateMicro == null ? null : pr.rateMicro.toString(), pr.originalTotal, pr.originalDiscount]);
       await saveItems(tx, i.data, pr.items); return 200;
     });
     if (code === 404) return void res.status(404).json({ error: 'Invoice not found.' });
@@ -146,13 +162,16 @@ export function financeRouter(db: Db) {
 
   r.post('/invoices/:id/issue', requirePermission('finance.write'), wrap(async (req, res) => {
     const i = idSchema.safeParse(req.params.id); if (!i.success) return void res.status(404).json({ error: 'Invoice not found.' });
+    const issuer = await currentIssuer(db);
+    const terms = Number((await loadSettings(db))['finance.default_payment_terms_days']);
     const out = await db.transaction(async (tx) => {
       const cur = (await tx.query('SELECT status, total_paise FROM invoices WHERE id = $1 FOR UPDATE', [i.data])).rows[0];
       if (!cur) return { code: 404 }; if (cur.status !== 'draft') return { code: 409 };
       const n = Number((await tx.query('SELECT count(*) AS n FROM invoice_items WHERE invoice_id = $1', [i.data])).rows[0].n);
       if (n === 0 || Number(cur.total_paise) <= 0) return { code: 400 };
       const number = await nextNumber(tx, 'invoice');
-      await tx.query(`UPDATE invoices SET status = 'issued', number = $2, issue_date = COALESCE(issue_date, ${TODAY_IST}), updated_at = now() WHERE id = $1`, [i.data, number]);
+      await tx.query(`UPDATE invoices SET status = 'issued', number = $2, issue_date = COALESCE(issue_date, ${TODAY_IST}),
+        due_date = COALESCE(due_date, COALESCE(issue_date, ${TODAY_IST}) + $3::int), issuer = $4::jsonb, updated_at = now() WHERE id = $1`, [i.data, number, terms, JSON.stringify(issuer)]);
       return { code: 200, number };
     });
     if (out.code === 404) return void res.status(404).json({ error: 'Invoice not found.' });
@@ -301,6 +320,7 @@ export function financeRouter(db: Db) {
     const keys = Object.keys(data); if (!keys.length) return void res.status(400).json({ error: 'Nothing to update.' });
     const u = await db.query(`UPDATE proposals SET ${keys.map((k, n) => `${map[k]} = $${n + 2}`).join(', ')}, updated_at = now() WHERE id = $1 RETURNING id`, [i.data, ...keys.map((k) => data[k] ?? null)]);
     if (!u.rows.length) return void res.status(404).json({ error: 'Proposal not found.' });
+    await db.query(`UPDATE proposals SET issuer = $2::jsonb WHERE id = $1 AND status <> 'draft' AND issuer IS NULL`, [i.data, JSON.stringify(await currentIssuer(db))]);
     await audit(db, { userId: uid(req), action: 'proposal.updated', entity: 'proposal', entityId: String(i.data), ip: req.ip, meta: { fields: keys } }); res.json({ ok: true });
   }));
   return r;

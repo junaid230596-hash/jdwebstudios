@@ -154,8 +154,8 @@ export function groupRouter(db: Db) {
   // Approval requests record decisions; they do not themselves perform the approved action.
   r.get('/group/approvals', requirePermission('group_reports.read'), wrap(async (_req, res) => {
     const q = await db.query(`SELECT a.id, a.request_type, a.title, a.details, a.amount_paise, a.status, a.decision_note,
-      a.created_at, a.decided_at, u.full_name AS requested_by_name, b.name AS business_unit_name
-      FROM approval_requests a LEFT JOIN users u ON u.id = a.requested_by
+      a.created_at, a.decided_at, COALESCE(u.full_name, w.display_name || ' (AI)') AS requested_by_name, b.name AS business_unit_name
+      FROM approval_requests a LEFT JOIN users u ON u.id = a.requested_by LEFT JOIN workforce_profiles w ON w.id = a.ai_profile_id
       LEFT JOIN business_units b ON b.id = a.business_unit_id ORDER BY a.created_at DESC LIMIT 100`);
     res.json({ approvals: q.rows });
   }));

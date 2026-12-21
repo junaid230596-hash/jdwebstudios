@@ -1,3 +1,9 @@
+import { publicMediaRouter } from './admin/media.js';
+import { publicSiteItemsRouter } from './admin/siteitems.js';
+import { publicBlogRouter } from './admin/blog.js';
+import { publicSiteContentRouter } from './admin/sitecontent.js';
+import { aiRouter } from './ai.js';
+import { publicTestimonialsRouter } from './admin/testimonials.js';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -56,6 +62,12 @@ export function createApp(deps: AppDeps = {}) {
     app.use('/api/admin', adminRouter(deps.db, deps.lmDeliver));
     app.use('/api/portal', portalRouter(deps.db, { ticketLimit: deps.ticketLimit ?? 30 }));
     app.use('/api/public', publicProductsRouter(deps.db));
+    app.use('/api/public', publicTestimonialsRouter(deps.db));
+    app.use('/api/public', publicSiteContentRouter(deps.db));
+    app.use('/api/public', publicBlogRouter(deps.db));
+    app.use('/api/public', publicSiteItemsRouter(deps.db));
+    app.use('/api/public', publicMediaRouter(deps.db));
+    app.use('/api/ai', aiRouter(deps.db));
     app.use('/api/lm', lmIntakeRouter(deps.db, deps.intakeLimit));
     app.use('/api/integrations', integrationsRouter(deps.db, deps.integrationLimit));
   } else {

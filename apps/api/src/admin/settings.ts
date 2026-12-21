@@ -48,7 +48,9 @@ export function settingsRouter(db: Db) {
     const keysSaved = await db.query(`SELECT count(*)::int AS n FROM ai_provider_settings WHERE api_key_enc IS NOT NULL`).then((q) => q.rows[0].n as number).catch(() => 0);
     res.json({
       environment: config.NODE_ENV, sessionHours: config.SESSION_HOURS, migrationsApplied: migrations,
-      emailProvider: { connected: false, note: 'No email provider is connected. Password reset links are handed over by the founder.' },
+      emailProvider: (config.RESEND_API_KEY && config.MAIL_FROM) || (config.SMTP_USER && config.SMTP_PASS)
+        ? { connected: true, note: 'Email settings are present. Send yourself a password reset to confirm delivery.' }
+        : { connected: false, note: 'No email provider is connected. Password reset links are handed over by the founder.' },
       leadManagerEncryptionKey: { configured: Boolean(config.LM_ENCRYPTION_KEY) },
       aiProviders: { connected: false, keysSaved, note: keysSaved ? `${keysSaved} provider key(s) saved (encrypted). Nothing in JD Central calls an AI provider yet.` : 'No AI provider key is saved.' },
     });
