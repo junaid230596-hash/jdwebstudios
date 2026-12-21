@@ -1,6 +1,8 @@
-# Known issues and remaining work (2026-12-03)
+# Known issues and remaining work (2026-12-16)
+
+Stages B to F added many features: see `docs/UPGRADE_STAGES_B_TO_F.md`. Items below marked *done* were completed there.
 **Needs a decision or input from the founder**
-1. Email provider: none connected. Password reset links, Lead Manager notifications and reminders cannot be emailed. Free-tier transactional email services exist; choose one.
+1. *Done in code, needs your settings:* email through Resend or Gmail (see the upgrade guide). Before: none connected. Password reset links, Lead Manager notifications and reminders cannot be emailed. Free-tier transactional email services exist; choose one.
 2. Resume PDF (`assets/Junaid-Sheikh-Resume.pdf`) and the real GitHub and LinkedIn addresses for the founder page: links are broken or hidden until supplied.
 3. Legal pages (privacy policy, terms): lawyer review needed (Google Analytics not named, no complaints contact, no governing law or refund terms).
 4. Founder page wording ("Open to Work", "aspiring developer") kept as requested; it conflicts with presenting an international agency.
@@ -9,7 +11,7 @@
 7. Which lead tool for which customers (JD Lead Manager for agency clients, Blinxot Leads for Blinxot customers, never both on one site).
 
 **Not built**
-- Two-factor sign-in for the founder (recommended before launch).
+- *Done (stage B):* two-factor sign-in for the founder. Turn it on from the account menu.
 - Per-user roles inside a client workspace; clients cannot assign leads to staff.
 - Online payments in Blinxot (manual verification by decision; Razorpay later).
 - WhatsApp automation, WordPress plugin, scheduled or emailed reports, PDF reports.
