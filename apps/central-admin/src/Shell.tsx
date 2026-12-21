@@ -1,3 +1,4 @@
+import { Topbar } from './components/Topbar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './auth';
@@ -70,6 +71,7 @@ function UserMenu() {
       <Icon name="chevron-down" size={16} className="hidden lg:block text-muted" /></button>}>
       {(close) => <>
         <div className="px-3 py-2 border-b border-line mb-1"><p className="font-semibold text-heading truncate">{me.user.fullName}</p><p className="text-sm text-muted truncate">{me.user.email}</p>{me.roles.length > 0 && <p className="text-xs text-muted mt-1 truncate">{me.roles.map((r) => r.replace(/_/g, ' ')).join(' · ')}</p>}</div>
+        <a role="menuitem" className="menu-item" href="/security"><Icon name="user" size={18} />Two-factor sign-in</a>
         <button type="button" role="menuitem" className="menu-item" onClick={() => { close(); void logout(); }}><Icon name="log-out" size={18} />Sign out</button>
       </>}
     </Menu>
@@ -117,7 +119,7 @@ export function Shell() {
               <div className="hidden sm:block"><Breadcrumbs items={crumbs} /></div>
               <p className="sm:hidden font-display font-bold text-heading truncate">{crumbs[crumbs.length - 1].label}</p>
             </div>
-            <ThemeMenu /><UserMenu />
+            <Topbar /><ThemeMenu /><UserMenu />
           </header>
           <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-7 md:pb-8 focus:outline-none">
             <Outlet />

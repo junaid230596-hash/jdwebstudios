@@ -46,15 +46,16 @@ export function InvoiceEditor() {
   const { id } = useParams(); const nav = useNavigate(); const clients = useClients(); const depts = useDepartments(); const [divisionId, setDivisionId] = useState('');
   const [clientId, setClientId] = useState(''); const [projectId, setProjectId] = useState(''); const [projects, setProjects] = useState<any[]>([]);
   const [issueDate, setIssueDate] = useState(''); const [dueDate, setDueDate] = useState(''); const [discount, setDiscount] = useState(''); const [taxLabel, setTaxLabel] = useState(''); const [taxRate, setTaxRate] = useState(''); const [notes, setNotes] = useState('');
+  const [currency, setCurrency] = useState('INR'); const [fxRate, setFxRate] = useState('');
   const [rows, setRows] = useState<Row[]>([{ description: '', quantity: '1', unitPrice: '' }]);
   const [err, setErr] = useState(''); const [fields, setFields] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(!!id);
   useEffect(() => {
     if (!id) return;
     api(`/admin/invoices/${id}`).then((r) => {
       const i = r.invoice; if (i.status !== 'draft') { nav(`/invoices/${id}`, { replace: true }); return; }
-      setClientId(String(i.clientId)); setProjectId(i.projectId ? String(i.projectId) : ''); setDivisionId(i.divisionId ? String(i.divisionId) : ''); setIssueDate(i.issueDate ?? ''); setDueDate(i.dueDate ?? ''); setDiscount(i.discount ? String(i.discount) : '');
+      setClientId(String(i.clientId)); setProjectId(i.projectId ? String(i.projectId) : ''); setDivisionId(i.divisionId ? String(i.divisionId) : ''); setIssueDate(i.issueDate ?? ''); setDueDate(i.dueDate ?? ''); setCurrency(i.currency ?? 'INR'); setFxRate(i.fxRate != null ? String(i.fxRate) : ''); setDiscount((i.currency !== 'INR' ? i.originalDiscount : i.discount) ? String(i.currency !== 'INR' ? i.originalDiscount : i.discount) : '');
       setTaxLabel(i.taxLabel ?? ''); setTaxRate(i.taxRatePercent != null ? String(i.taxRatePercent) : ''); setNotes(i.notes ?? '');
-      setRows(r.items.length ? r.items.map((x: any) => ({ description: x.description, quantity: String(x.quantity), unitPrice: String(x.unitPrice) })) : [{ description: '', quantity: '1', unitPrice: '' }]); setLoading(false);
+      setRows(r.items.length ? r.items.map((x: any) => ({ description: x.description, quantity: String(x.quantity), unitPrice: String(i.currency !== 'INR' && x.originalUnitPrice != null ? x.originalUnitPrice : x.unitPrice) })) : [{ description: '', quantity: '1', unitPrice: '' }]); setLoading(false);
     }).catch((e) => { setErr(e.message); setLoading(false); });
   }, [id]);
   useEffect(() => { setProjects([]); if (clientId) api(`/admin/projects?clientId=${clientId}&pageSize=100`).then((r) => setProjects(r.projects)).catch(() => undefined); }, [clientId]);
@@ -70,7 +71,7 @@ export function InvoiceEditor() {
   const setRow = (n: number, k: keyof Row, v: string) => setRows(rows.map((r, i) => (i === n ? { ...r, [k]: v } : r)));
   async function submit(e: FormEvent) {
     e.preventDefault(); setErr(''); setFields({}); setBusy(true);
-    const body = { clientId, projectId, divisionId, issueDate, dueDate, discount, taxLabel, taxRatePercent: taxRate, notes, items: rows.filter((r) => r.description.trim() || r.unitPrice.trim()) };
+    const body = { currency, fxRate: currency === 'INR' ? undefined : fxRate, clientId, projectId, divisionId, issueDate, dueDate, discount, taxLabel, taxRatePercent: taxRate, notes, items: rows.filter((r) => r.description.trim() || r.unitPrice.trim()) };
     try { const r = id ? await api(`/admin/invoices/${id}`, { method: 'PUT', body }) : await api('/admin/invoices', { method: 'POST', body }); nav(`/invoices/${id ?? (r as any).id}`); }
     catch (x) { if (x instanceof ApiError) { setErr(x.message); setFields(x.fields); } else setErr('Could not save.'); }
     setBusy(false);
@@ -91,12 +92,15 @@ export function InvoiceEditor() {
         </div>
       </Card>
       <Card className="grid gap-4"><h2 className="text-xl font-bold text-heading">Items</h2>
+        <div className="grid gap-2 sm:grid-cols-2"><div><label htmlFor="cur" className="font-semibold block">Currency</label><select id="cur" className="field" value={currency} onChange={(e) => setCurrency(e.target.value)}>{['INR', 'USD', 'EUR', 'GBP', 'AED'].map((c) => <option key={c}>{c}</option>)}</select></div>
+          {currency !== 'INR' && <div><label htmlFor="fx" className="font-semibold block">Exchange rate (₹ per 1 {currency})</label><input id="fx" className="field" inputMode="decimal" placeholder="83.25" value={fxRate} onChange={(e) => setFxRate(e.target.value)} />{fields.fxRate && <Alert>{fields.fxRate}</Alert>}</div>}</div>
+        {currency !== 'INR' && <p className="text-sm">Prices are entered in {currency} and converted to rupees at this rate, line by line. All reports and payments stay in rupees. The rate is fixed once the invoice is issued.</p>}
         {fields.items && <Alert>{fields.items}</Alert>}
         {rows.map((r, n) => (
           <div key={n} className="grid gap-2 rounded-lg bg-subtle p-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
             <div><label htmlFor={`d${n}`} className="font-semibold block">Description</label><input id={`d${n}`} className="field" value={r.description} onChange={(e) => setRow(n, 'description', e.target.value)} /></div>
             <div><label htmlFor={`q${n}`} className="font-semibold block">Quantity</label><input id={`q${n}`} className="field" inputMode="decimal" value={r.quantity} onChange={(e) => setRow(n, 'quantity', e.target.value)} /></div>
-            <div><label htmlFor={`u${n}`} className="font-semibold block">Price (₹)</label><input id={`u${n}`} className="field" inputMode="decimal" value={r.unitPrice} onChange={(e) => setRow(n, 'unitPrice', e.target.value)} /></div>
+            <div><label htmlFor={`u${n}`} className="font-semibold block">Price ({currency === 'INR' ? '₹' : currency})</label><input id={`u${n}`} className="field" inputMode="decimal" value={r.unitPrice} onChange={(e) => setRow(n, 'unitPrice', e.target.value)} /></div>
             {rows.length > 1 && <button type="button" className="btn btn-ghost text-heading" aria-label={`Remove item ${n + 1}`} onClick={() => setRows(rows.filter((_, i) => i !== n))}>Remove</button>}
           </div>))}
         <button type="button" className="btn btn-ghost text-heading" onClick={() => setRows([...rows, { description: '', quantity: '1', unitPrice: '' }])}>Add item</button>
@@ -137,7 +141,7 @@ export function InvoiceDetail() {
       {err && <Alert>{err}</Alert>}
       <Card className="print-card">
         <div className="flex flex-wrap justify-between gap-3">
-          <div><h1 className="font-display text-2xl font-bold text-heading">{i.status === 'draft' ? 'Draft invoice' : 'Invoice'}</h1>{i.number && <p className="font-semibold">{i.number}</p>}<p className="mt-2 text-sm">From: JD Web Studios</p></div>
+          <div><h1 className="font-display text-2xl font-bold text-heading">{i.status === 'draft' ? 'Draft invoice' : 'Invoice'}</h1>{i.number && <p className="font-semibold">{i.number}</p>}<address className="mt-2 text-sm not-italic">From: <strong>{d.issuer.name}</strong>{[d.issuer.address, d.issuer.email, d.issuer.phone, d.issuer.website].filter(Boolean).map((v: string) => <span key={v} className="block break-words">{v}</span>)}</address></div>
           <div className="text-right">{stateBadge(i)}<p className="mt-2"><span className="text-sm">Bill to</span><br /><strong>{i.clientName}</strong></p></div>
         </div>
         <p className="mt-3 text-sm">{[i.issueDate && `Issued ${fmtDate(i.issueDate)}`, i.dueDate && `Due ${fmtDate(i.dueDate)}`, i.projectName && `Project: ${i.projectName}`, i.divisionName && `Department: ${i.divisionName}`].filter(Boolean).join(' · ')}</p>
@@ -146,8 +150,10 @@ export function InvoiceDetail() {
         <dl className="mt-4 grid grid-cols-2 gap-1 max-w-sm ml-auto text-right"><dt>Subtotal</dt><dd>{money(i.subtotal)}</dd>{i.discount > 0 && <><dt>Discount</dt><dd>-{money(i.discount)}</dd></>}
           {i.taxLabel && <><dt>{i.taxLabel} ({i.taxRatePercent}%)</dt><dd>{money(i.tax)}</dd></>}
           <dt className="font-bold">Total</dt><dd className="font-bold">{money(i.total)}</dd>
+          {i.currency !== 'INR' && i.originalTotal != null && <><dt>In {i.currency}</dt><dd>{new Intl.NumberFormat('en-US', { style: 'currency', currency: i.currency }).format(i.originalTotal)} at ₹{i.fxRate} each</dd></>}
           {i.status === 'issued' && <><dt>Paid</dt><dd>{money(i.paid)}</dd><dt className="font-bold">Balance due</dt><dd className="font-bold">{money(i.outstanding)}</dd></>}</dl>
         {i.notes && <p className="mt-4 whitespace-pre-wrap break-words">{i.notes}</p>}
+        {d.issuer.note && <p className="mt-3 text-sm whitespace-pre-wrap break-words">{d.issuer.note}</p>}
         {i.status === 'void' && <p className="mt-4 rounded-lg bg-subtle p-3">Voided: {i.voidReason}</p>}
       </Card>
       <div className="no-print grid gap-3">

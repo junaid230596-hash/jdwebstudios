@@ -1,3 +1,5 @@
+import { downloadCsv, toCsv } from '../csv';
+import { CashFlow } from '../components/CashFlow';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, fmtDate, label, money, monthStartIST, todayIST } from '../api';
@@ -99,7 +101,9 @@ export function Reports() {
   return (
     <div className="grid gap-4">
       <h1>Reports</h1>
+      {can('finance.read') && can('reports.read') && <CashFlow />}
       <Card className="grid gap-3 sm:grid-cols-2"><Field id="rf" label="From"><input id="rf" type="date" className="field" value={from} onChange={(e) => setFrom(e.target.value)} /></Field><Field id="rt" label="To"><input id="rt" type="date" className="field" value={to} onChange={(e) => setTo(e.target.value)} /></Field></Card>
+      <Card><button type="button" className="btn btn-ghost min-h-11" onClick={() => downloadCsv(`report-${from}-to-${to}.csv`, toCsv([{ title: `Report ${from} to ${to}`, rows: [{ from, to }] }, { title: 'By business unit', rows: Array.isArray(byUnit) ? byUnit : byUnit?.units }, { title: 'By department', rows: deps?.departments }, { title: 'Expenses by category', rows: fin?.expenses?.byCategory }, { title: 'Invoices with a balance due', rows: out?.invoices }, { title: 'Leads by source', rows: sales?.bySource }, { title: 'Money summary', rows: fin ? [{ income: fin.income, expenses: fin.expenses?.total, outstanding: fin.outstanding, recurring: fin.recurring }] : [] }]))}>Download this report as CSV</button></Card>
       <Card><label htmlFor="runit" className="font-semibold block">Business unit</label><select id="runit" className="field" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="">All business units</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}<option value="none">Not assigned</option></select>
         <p className="text-sm mt-1 text-muted">A record belongs to the business unit of its department. Link departments to business units on the Departments page.</p></Card>
       {err && <Alert>{err}</Alert>}

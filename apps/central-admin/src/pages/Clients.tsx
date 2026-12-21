@@ -1,3 +1,5 @@
+import { Contracts } from '../components/Contracts';
+import { ClientOverview } from '../components/ClientOverview';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDate } from '../api';
@@ -83,8 +85,9 @@ export function ClientDetail() {
           {c.sourceLeadId && <div><dt className="text-sm text-muted">Came from</dt><dd><Link className="underline inline-flex min-h-11 items-center" to={`/leads/${c.sourceLeadId}`}>Lead #{c.sourceLeadId}</Link></dd></div>}
         </dl>
         {c.notes && <p className="mt-3 rounded-lg bg-subtle p-3 whitespace-pre-wrap break-words">{c.notes}</p>}
-        <p className="mt-3 text-sm text-muted">Projects, proposals and invoices will be listed here when those modules are built.</p>
       </Card>
+      <ClientOverview id={id!} />
+      {can('proposals.read') && <Contracts clientId={id!} />}
       {write && <Card className="grid gap-3"><div className="flex flex-col sm:flex-row gap-3">
         <button className="btn btn-ghost text-heading" onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit details'}</button>
         {c.archivedAt ? <button className="btn btn-ghost text-heading" onClick={() => act(() => api(`/admin/clients/${c.id}/restore`, { method: 'POST', body: {} }))}>Restore</button>

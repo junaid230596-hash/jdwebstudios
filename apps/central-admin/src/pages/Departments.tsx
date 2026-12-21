@@ -1,3 +1,4 @@
+import { DeptPlan } from '../components/DeptPlan';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDate, fmtDateTime, label, money, monthStartIST, todayIST } from '../api';
@@ -58,6 +59,7 @@ export function DepartmentDetail() {
           <button className="btn btn-ghost text-heading mt-2" onClick={saveMembers}>Save members</button></div>
           : d.members.length === 0 ? <p>No members.</p> : <ul>{d.members.map((m: any) => <li key={m.id} className="py-1">{m.fullName}</li>)}</ul>}
         <p className="text-sm mt-3 text-muted">Being in a department shows you that department's records here. It does not give access to any other part of JD Central.</p></Card>
+      <DeptPlan id={id!} />
       {d.leads && <div className="grid grid-cols-3 gap-3"><Stat label="Open leads" value={d.leads.open} /><Stat label="Won" value={d.leads.won} /><Stat label="All leads" value={d.leads.total} /></div>}
       {d.projects && <Card><h2 className="text-xl font-bold text-heading mb-3">Projects</h2>{d.projects.length === 0 ? <p>No projects in this department yet.</p> :
         <ul className="divide-y divide-line">{d.projects.map((p: any) => <li key={p.id}><Link to={`/projects/${p.id}`} className="flex flex-wrap justify-between gap-2 py-3 min-h-12"><span>{p.name} · {p.clientName}</span><Badge tone={p.status === 'active' ? 'plum' : p.status === 'completed' ? 'green' : 'grey'}>{label(p.status)}</Badge></Link></li>)}</ul>}</Card>}

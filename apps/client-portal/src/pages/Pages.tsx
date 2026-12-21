@@ -73,13 +73,15 @@ export function InvoiceDetail() {
   return (
     <div className="grid gap-4"><Back to="/invoices" text="All invoices" />
       <Card className="print-card">
-        <div className="flex flex-wrap justify-between gap-3"><div><h1 className="font-display text-2xl font-bold text-heading">Invoice</h1><p className="font-semibold">{i.number}</p><p className="text-sm mt-1">From: JD Web Studios</p></div><div className="text-right">{istate(i)}</div></div>
+        <div className="flex flex-wrap justify-between gap-3"><div><h1 className="font-display text-2xl font-bold text-heading">Invoice</h1><p className="font-semibold">{i.number}</p><address className="mt-2 text-sm not-italic">From: <strong>{data.issuer.name}</strong>{[data.issuer.address, data.issuer.email, data.issuer.phone, data.issuer.website].filter(Boolean).map((v: string) => <span key={v} className="block break-words">{v}</span>)}</address></div><div className="text-right">{istate(i)}</div></div>
         <p className="mt-3 text-sm">{[i.issueDate && `Issued ${fmtDate(i.issueDate)}`, i.dueDate && `Due ${fmtDate(i.dueDate)}`].filter(Boolean).join(' · ')}</p>
         <div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-line"><th className="py-2 pr-3">Item</th><th className="py-2 pr-3 text-right">Qty</th><th className="py-2 pr-3 text-right">Price</th><th className="py-2 text-right">Amount</th></tr></thead>
           <tbody>{data.items.map((x: any, n: number) => <tr key={n} className="border-b border-line"><td className="py-2 pr-3">{x.description}</td><td className="py-2 pr-3 text-right">{x.quantity}</td><td className="py-2 pr-3 text-right whitespace-nowrap">{money(x.unitPrice)}</td><td className="py-2 text-right whitespace-nowrap">{money(x.lineTotal)}</td></tr>)}</tbody></table></div>
         <dl className="mt-4 grid grid-cols-2 gap-1 max-w-sm ml-auto text-right"><dt>Subtotal</dt><dd>{money(i.subtotal)}</dd>{i.discount > 0 && <><dt>Discount</dt><dd>-{money(i.discount)}</dd></>}{i.taxLabel && <><dt>{i.taxLabel} ({i.taxRatePercent}%)</dt><dd>{money(i.tax)}</dd></>}
           <dt className="font-bold">Total</dt><dd className="font-bold">{money(i.total)}</dd><dt>Paid</dt><dd>{money(i.paid)}</dd><dt className="font-bold">Balance due</dt><dd className="font-bold">{money(i.outstanding)}</dd></dl>
+        {i.currency && i.currency !== 'INR' && i.originalTotal != null && <p className="mt-3">Invoice total in {i.currency}: <strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: i.currency }).format(i.originalTotal)}</strong> (₹{i.fxRate} per {i.currency}). Amounts above are in rupees.</p>}
         {i.notes && <p className="mt-4 whitespace-pre-wrap break-words">{i.notes}</p>}
+        {data.issuer.note && <p className="mt-3 text-sm whitespace-pre-wrap break-words">{data.issuer.note}</p>}
       </Card>
       <button className="no-print btn btn-ghost text-heading" onClick={() => window.print()}>Print or save as PDF</button>
       {data.payments.length > 0 && <Card><h2 className="text-xl font-bold text-heading mb-2">Payments received</h2><ul className="divide-y divide-line">{data.payments.map((p: any) => <li key={p.receiptNumber} className="py-2"><span className="font-semibold">{p.receiptNumber} · {money(p.amount)}</span><p className="text-sm">{fmtDate(p.paidOn)} · {label(p.method)}</p></li>)}</ul></Card>}
@@ -96,7 +98,7 @@ export function Proposals() {
         <li key={p.id} className="py-3"><button className="w-full text-left min-h-11" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
           <span className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{p.number} · {p.title}</span><Badge tone={p.status === 'accepted' ? 'green' : p.status === 'rejected' ? 'red' : 'plum'}>{label(p.status)}</Badge></span>
           <span className="block text-sm">{p.amount != null ? money(p.amount) : ''}{p.validUntil ? ` · Valid until ${fmtDate(p.validUntil)}` : ''}</span></button>
-          {open === p.id && <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-subtle p-3">{p.scope || 'No further details.'}</p>}</li>))}</ul>}</Card>
+          {open === p.id && <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-subtle p-3">{p.scope || 'No further details.'}{p.issuer && `\n\nFrom: ${[p.issuer.name, p.issuer.address, p.issuer.email, p.issuer.phone, p.issuer.website].filter(Boolean).join(', ')}`}</p>}</li>))}</ul>}</Card>
       <p className="text-sm text-muted">To accept or discuss a proposal, send us a support request or contact JD Web Studios directly.</p></div>
   );
 }
@@ -165,7 +167,7 @@ export function TicketDetail() {
 }
 
 export function More() {
-  const items = [['/support', 'Support'], ['/proposals', 'Proposals'], ['/plans', 'Maintenance and plans'], ['/documents', 'Documents'], ['/profile', 'My profile']];
+  const items = [['/support', 'Support'], ['/help', 'Help articles'], ['/testimonial', 'Share a testimonial'], ['/proposals', 'Proposals'], ['/plans', 'Maintenance and plans'], ['/documents', 'Documents'], ['/profile', 'My profile']];
   return <div className="grid gap-3"><h1 className="text-3xl font-bold text-heading">More</h1>{items.map(([to, t]) => <Link key={to} to={to} className="btn btn-ghost text-heading justify-start">{t}</Link>)}</div>;
 }
 export function Profile() {
@@ -186,4 +188,35 @@ export function Profile() {
         <Field id="newPassword" label="New password (12+ characters, letters and numbers)"><input id="newPassword" name="newPassword" type="password" autoComplete="new-password" className="field" required minLength={12} /></Field>
         <Field id="again" label="Repeat new password"><input id="again" name="again" type="password" autoComplete="new-password" className="field" required /></Field><button className="btn btn-primary">Change password</button></form></Card></div>
   );
+}
+
+export function Help() {
+  const [list, setList] = useState<any[] | null>(null); const [err, setErr] = useState(''); const [open, setOpen] = useState<number | null>(null);
+  useEffect(() => { api('/portal/knowledge').then((r) => setList(r.articles)).catch((e) => setErr(e.message)); }, []);
+  return (<div className="grid gap-3"><h1 className="text-3xl font-bold text-heading">Help articles</h1>
+    {err && <Alert>{err}</Alert>}{!list && !err && <Spinner />}
+    {list?.length === 0 && <Card><p>No articles are available yet.</p></Card>}
+    {list?.map((a) => <Card key={a.id}><button className="min-h-11 w-full text-left font-semibold text-heading" aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? null : a.id)}>{a.title}</button>
+      {open === a.id && <p className="mt-2 whitespace-pre-wrap break-words">{a.body}</p>}</Card>)}</div>);
+}
+
+export function Testimonial() {
+  const [t, setT] = useState<any>(undefined); const [err, setErr] = useState(''); const [done, setDone] = useState(false);
+  useEffect(() => { api('/portal/testimonial').then((r) => setT(r.testimonial)).catch((e) => setErr(e.message)); }, []);
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setErr(''); const f = new FormData(e.currentTarget);
+    try { await api('/portal/testimonial', { method: 'POST', body: { authorName: String(f.get('authorName')), authorRole: String(f.get('authorRole')), body: String(f.get('body')) } }); setDone(true); setT({ ...t, status: 'pending' }); } catch (x) { setErr((x as Error).message); }
+  }
+  if (t === undefined && !err) return <Spinner />;
+  const locked = t?.status === 'approved';
+  return (<div className="grid gap-3"><h1 className="text-3xl font-bold text-heading">Share a testimonial</h1>
+    {err && <Alert>{err}</Alert>}
+    {t && <p role="status">{locked ? 'Your testimonial is on our website. Thank you!' : done || t.status === 'pending' ? 'Thank you. We will review it before it goes on our website.' : 'We could not use this one. You are welcome to send a new version.'}</p>}
+    {!locked && <Card><form className="grid gap-3" onSubmit={send}>
+      <Field id="an" label="Your name"><input id="an" name="authorName" className="field" required minLength={2} maxLength={80} defaultValue={t?.authorName ?? ''} /></Field>
+      <Field id="ar" label="Your role or business (optional)"><input id="ar" name="authorRole" className="field" maxLength={100} defaultValue={t?.authorRole ?? ''} /></Field>
+      <Field id="ab" label="Your words (20 to 600 characters)"><textarea id="ab" name="body" className="field" rows={5} required minLength={20} maxLength={600} defaultValue={t?.body ?? ''} /></Field>
+      <p className="text-sm">Only what you write here is shown, and only after we approve it. You can send one testimonial.</p>
+      <button className="btn btn-primary">{t ? 'Send again' : 'Send'}</button></form></Card>}
+  </div>);
 }

@@ -9,7 +9,7 @@ import { ThemeMenu } from './components/ThemeMenu';
 import { Icon, type IconName } from './components/icons';
 import { Invite, Login, ResetPassword } from './pages/Auth';
 import { Connection, LeadDetail, Leads, LeadsReport } from './pages/Leads';
-import { Documents, Home, InvoiceDetail, Invoices, More, NewTicket, Plans, ProjectDetail, Projects, Proposals, Profile, Support, TicketDetail } from './pages/Pages';
+import { Documents, Help, Home, InvoiceDetail, Invoices, More, NewTicket, Plans, ProjectDetail, Projects, Proposals, Profile, Support, Testimonial, TicketDetail } from './pages/Pages';
 
 const ICONS: Record<string, IconName> = { '/': 'home', '/leads': 'target', '/projects': 'briefcase', '/invoices': 'receipt', '/more': 'grid' };
 
@@ -41,7 +41,7 @@ createRoot(document.getElementById('root')!).render(
       <Route path="invoices" element={<Invoices />} /><Route path="invoices/:id" element={<InvoiceDetail />} />
       <Route path="proposals" element={<Proposals />} /><Route path="plans" element={<Plans />} /><Route path="documents" element={<Documents />} />
       <Route path="leads" element={<Leads />} /><Route path="leads/connection" element={<Connection />} /><Route path="leads/report" element={<LeadsReport />} /><Route path="leads/:id" element={<LeadDetail />} /><Route path="support" element={<Support />} /><Route path="support/new" element={<NewTicket />} /><Route path="support/:id" element={<TicketDetail />} />
-      <Route path="more" element={<More />} /><Route path="profile" element={<Profile />} /><Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="help" element={<Help />} /><Route path="testimonial" element={<Testimonial />} /><Route path="more" element={<More />} /><Route path="profile" element={<Profile />} /><Route path="*" element={<Navigate to="/" replace />} />
     </Route>
   </Routes></AuthProvider></BrowserRouter></ThemeProvider></StrictMode>,
 );

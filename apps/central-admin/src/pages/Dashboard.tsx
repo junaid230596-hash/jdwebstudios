@@ -1,3 +1,4 @@
+import { Trend } from '../components/Trend';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtDate, inr, money } from '../api';
@@ -44,6 +45,8 @@ export default function Dashboard() {
             <Stat icon="check" label="Completed projects" value={fin.projects.completed} />
           </div>}
       </section>}
+
+      {can('finance.read') && <Trend />}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card><div className="flex items-center justify-between gap-3 mb-4"><h2 className="text-lg font-bold">Pipeline</h2>{can('leads.read') && <Link to="/pipeline" className="text-sm font-semibold text-heading underline underline-offset-4">View pipeline</Link>}</div>

@@ -1,3 +1,4 @@
+import { Board, Calendar, TaskAttachments, TaskComments } from '../components/TaskViews';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, fmtDate, label } from '../api';
@@ -9,7 +10,7 @@ const Stat = ({ n, t, tone }: { n: number; t: string; tone?: string }) => <div c
 
 export default function Tasks() {
   const { can } = useAuth(); const canEdit = can('projects.write'); const team = useTeam();
-  const [f, setF] = useState({ status: 'open', priority: '', assignee: '', overdue: '', q: '' }); const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [saveErr, setSaveErr] = useState('');
+  const [f, setF] = useState({ status: 'open', priority: '', assignee: '', overdue: '', q: '' }); const [d, setD] = useState<any>(null); const [err, setErr] = useState(''); const [saveErr, setSaveErr] = useState(''); const [view, setView] = useState<'list' | 'board' | 'calendar'>('list');
   const load = () => { const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]); api(`/admin/tasks/overview?${qs}`).then((r) => { setD(r); setErr(''); }).catch((e) => setErr(msg(e, 'Could not load tasks.'))); };
   useEffect(() => { load(); }, [f.status, f.priority, f.assignee, f.overdue]);
   const change = async (id: number, body: object) => { setSaveErr(''); try { await api(`/admin/tasks/${id}`, { method: 'PATCH', body }); load(); } catch (x) { setSaveErr(msg(x, 'Could not save that change.')); } };
@@ -28,8 +29,11 @@ export default function Tasks() {
           <div className="flex flex-wrap items-end gap-2"><label className="flex items-center gap-2 min-h-11"><input type="checkbox" className="h-5 w-5" checked={f.overdue === '1'} onChange={(e) => setF({ ...f, overdue: e.target.checked ? '1' : '' })} /> Overdue only</label><button className="btn btn-primary">Search</button></div>
         </form>
       </Card>
+      <div className="flex gap-2" role="group" aria-label="View">{(['list', 'board', 'calendar'] as const).map((v) => <button key={v} aria-pressed={view === v} className={`btn min-h-11 flex-1 ${view === v ? 'btn-primary' : 'btn-ghost'}`} onClick={() => { setView(v); if (v !== 'list' && f.status === 'open') setF({ ...f, status: '' }); }}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div>
       {saveErr && <Alert>{saveErr}</Alert>}
-      <Card>{d.tasks.length === 0 ? <p>No tasks match these filters.</p> : (
+      {view === 'board' && <Board tasks={d.tasks} onMove={(id, status) => change(id, { status })} />}
+      {view === 'calendar' && <Calendar tasks={d.tasks} />}
+      {view === 'list' && <Card>{d.tasks.length === 0 ? <p>No tasks match these filters.</p> : (
         <ul className="divide-y divide-line" aria-label="Tasks">{d.tasks.map((t: any) => (
           <li key={t.id} className="py-3 grid gap-1">
             <div className="flex flex-wrap items-center gap-2"><span className="font-semibold break-words">{t.title}</span>{t.overdue && <Badge tone="red">Overdue</Badge>}<Badge tone={t.priority === 'high' ? 'red' : 'grey'}>{label(t.priority)}</Badge></div>
@@ -37,8 +41,10 @@ export default function Tasks() {
             {canEdit && <div className="grid gap-2 sm:grid-cols-2">
               <select aria-label={`Status of ${t.title}`} className="field" value={t.status} onChange={(e) => change(t.id, { status: e.target.value })}>{['todo', 'in_progress', 'done'].map((x) => <option key={x} value={x}>{label(x)}</option>)}</select>
               <select aria-label={`Assignee of ${t.title}`} className="field" value={t.assigneeId ?? ''} onChange={(e) => change(t.id, { assigneeId: e.target.value || null })}><option value="">Unassigned</option>{team.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}</select></div>}
+            <TaskComments id={t.id} title={t.title} />
+            <TaskAttachments id={t.id} />
           </li>))}</ul>)}
-        {d.truncated && <p className="text-sm mt-2">Showing the first {d.shown} tasks. Narrow the filters to see others.</p>}</Card>
+        {d.truncated && <p className="text-sm mt-2">Showing the first {d.shown} tasks. Narrow the filters to see others.</p>}</Card>}
       <Card><h2 className="text-xl font-bold text-heading mb-3">Workload</h2>{d.workload.length === 0 ? <p>No open tasks are assigned to anyone.</p> : <ul className="divide-y divide-line" aria-label="Workload">{d.workload.map((w: any) => <li key={w.userId} className="py-2 flex flex-wrap justify-between gap-2"><span className="break-words">{w.name}</span><span>{w.open} open{w.overdue ? <> · <span className="text-red-700 font-semibold">{w.overdue} overdue</span></> : ''}</span></li>)}</ul>}<p className="text-sm mt-2">Counts people only. AI assistants do not have tasks in this system yet.</p></Card>
     </div>
   );

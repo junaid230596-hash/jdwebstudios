@@ -1,3 +1,4 @@
+import { ProjectBudget } from '../components/ProjectBudget';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDate, label } from '../api';
@@ -103,6 +104,7 @@ export function ProjectDetail() {
             : <button className="btn btn-ghost text-heading" onClick={async () => { if (await ask('Archive this project? You can restore it later.')) act(() => api(`/admin/projects/${p.id}/archive`, { method: 'POST', body: {} })); }}>Archive</button>}</div>
         {editing && <ProjectForm initial={p} onSaved={() => { setEditing(false); load(); }} />}
       </Card>}
+      {can('finance.read') && <ProjectBudget id={id!} />}
       <Card><h2 className="text-xl font-bold text-heading mb-3">Milestones and deliverables</h2>
         {d.milestones.length === 0 ? <p>No milestones yet.</p> : <ul className="divide-y divide-line">{d.milestones.map((m: any) => (
           <li key={m.id} className="py-2 flex flex-wrap items-center justify-between gap-3">

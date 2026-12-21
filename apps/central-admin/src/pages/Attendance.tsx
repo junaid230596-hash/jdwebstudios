@@ -1,3 +1,4 @@
+import { Leave } from '../components/Leave';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, fmtDate, label } from '../api';
 import { useAuth } from '../auth';
@@ -56,7 +57,7 @@ function Team() {
 export default function Attendance() {
   const { can } = useAuth();
   return (
-    <div className="grid gap-4"><PageHeader title="Attendance" subtitle="A simple record of who worked or was away. No payroll, no leave balances and no location tracking." />
-      {can('attendance.self') && <Mine />}{can('attendance.manage') && <Team />}</div>
+    <div className="grid gap-4"><PageHeader title="Attendance" subtitle="A simple record of who worked or was away, with leave requests. No payroll, no leave balances and no location tracking." />
+      {can('attendance.self') && <Mine />}{can('attendance.manage') && <Team />}<Leave /></div>
   );
 }

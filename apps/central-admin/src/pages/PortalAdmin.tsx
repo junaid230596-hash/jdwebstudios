@@ -1,3 +1,4 @@
+import { KnowledgeBase, SupportAnalytics, Testimonials } from '../components/SupportExtras';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, fmtDateTime, label } from '../api';
@@ -57,12 +58,15 @@ export function Support() {
   useEffect(() => { const p = new URLSearchParams(); if (status) p.set('status', status); if (mine) p.set('assigned', 'me'); api(`/admin/support/tickets?${p}`).then(setData).catch((e) => setErr(e.message)); }, [status, mine]);
   return (
     <div className="grid gap-4"><h1>Support</h1>
+      <SupportAnalytics />
       <Card className="grid gap-3 sm:grid-cols-2"><Field id="ss" label="Show"><select id="ss" className="field" value={status} onChange={(e) => setStatus(e.target.value)}><option value="active">Needs attention</option><option value="">Everything</option>{STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>
         <label className="flex items-center gap-3 min-h-11 sm:self-end"><input type="checkbox" className="size-5" checked={mine} onChange={(e) => setMine(e.target.checked)} />Assigned to me</label></Card>
       {err && <Alert>{err}</Alert>}
       {!data ? <Spinner /> : <Card>{data.tickets.length === 0 ? <p>No tickets here.</p> : <ul className="divide-y divide-line">{data.tickets.map((t: any) => (
         <li key={t.id}><Link to={`/support/${t.id}`} className="list-row"><div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">#{t.id} {t.subject}</span><span className="flex gap-2">{t.priority === 'high' && <Badge tone="red">Urgent</Badge>}<Badge tone={stone(t.status)}>{label(t.status)}</Badge></span></div>
           <p className="text-sm">{t.clientName}{t.assignedName ? ` · ${t.assignedName}` : ' · Unassigned'} · {fmtDateTime(t.updatedAt)}</p></Link></li>))}</ul>}</Card>}
+      <KnowledgeBase />
+      <Testimonials />
     </div>
   );
 }
