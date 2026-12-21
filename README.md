@@ -34,7 +34,7 @@ Other commands: `npm test`, `npm run build`, `npm run reset-password`.
 | `apps/client-portal` | clients see their own projects, invoices, proposals, plans, documents and support requests |
 | `apps/api` | Express and TypeScript API |
 | `packages/shared-types` | small shared definitions |
-| `database/migrations` | numbered SQL files (001 to 011) |
+| `database/migrations` | numbered SQL files (001 to 038) |
 | `infrastructure` | deployment config and checks, backup scripts, Cloudflare tunnel template |
 | `tests/e2e` | browser journey |
 | `docs` | all guides |
