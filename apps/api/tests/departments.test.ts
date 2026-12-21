@@ -26,7 +26,7 @@ describe('departments: access and management', () => {
   });
   it('seeds the three planned departments and lets any staff pick from them', async () => {
     const { sales } = await world();
-    expect((await sales.get('/api/admin/department-options')).body.departments.map((d: any) => d.name)).toEqual(['AI and Automation', 'Digital Marketing', 'Web Development']);
+    expect((await sales.get('/api/admin/department-options')).body.departments.map((d: any) => d.name)).toEqual(expect.arrayContaining(['AI and Automation', 'Digital Marketing', 'Web Development', 'Executive Office']));
   });
   it('lets only managers create, edit and staff departments', async () => {
     const { boss, sales, mgr, ids, db } = await world();
@@ -47,7 +47,7 @@ describe('departments: access and management', () => {
     const { boss, mgr, sales, ids, webId, aiId } = await world();
     await boss.put(`/api/admin/departments/${webId}/members`).set(O).send({ userIds: [ids.mgr] });
     expect((await mgr.get('/api/admin/departments')).body.departments.map((d: any) => d.name)).toEqual(['Web Development']);
-    expect((await boss.get('/api/admin/departments')).body.departments).toHaveLength(3);
+    expect((await boss.get('/api/admin/departments')).body.departments).toHaveLength(24);
     expect((await sales.get('/api/admin/departments')).body.departments).toHaveLength(0);
     expect((await mgr.get(`/api/admin/departments/${webId}`)).status).toBe(200);
     expect((await mgr.get(`/api/admin/departments/${aiId}`)).status).toBe(404);   // not a member

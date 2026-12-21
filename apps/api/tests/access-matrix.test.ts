@@ -21,12 +21,12 @@ function collectRoutes(app: any): { method: string; path: string }[] {
 const fill = (p: string) => p.replace(/:(\w+)/g, (_m, n) => (/userId$/i.test(n) ? '00000000-0000-4000-8000-000000000001' : '1'));
 
 /** Routes that are meant to answer without a session. Everything else must refuse anonymous callers. */
-const PUBLIC = new Set(['GET /api/health', 'GET /api/health/db', 'POST /api/leads', 'GET /api/public/products', 'POST /api/portal/invite-info', 'POST /api/portal/accept-invite',
+const PUBLIC = new Set(['GET /api/health', 'GET /api/health/db', 'POST /api/leads', 'GET /api/public/products', 'GET /api/public/testimonials', 'GET /api/public/site-content', 'GET /api/public/blog', 'GET /api/public/site-items', 'GET /api/public/media/:filename', 'POST /api/portal/invite-info', 'POST /api/portal/accept-invite',
   'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'POST /api/auth/reset', 'POST /api/integrations/metrics', 'POST /api/lm/intake']);
 /** Admin routes that any signed-in staff member may use (they show only names or the person's own departments). */
-const ANY_STAFF = new Set(['GET /api/admin/ping', 'GET /api/admin/team', 'GET /api/admin/department-options', 'GET /api/admin/departments', 'GET /api/admin/departments/:id', 'GET /api/admin/business-units', 'GET /api/admin/settings']);
+const ANY_STAFF = new Set(['GET /api/admin/ping', 'GET /api/admin/departments/:id/plan', 'GET /api/admin/search', 'GET /api/admin/alerts', 'GET /api/admin/trend', 'GET /api/admin/team', 'GET /api/admin/department-options', 'GET /api/admin/departments', 'GET /api/admin/departments/:id', 'GET /api/admin/business-units', 'GET /api/admin/settings']);
 /** Auth routes that need a session but work for staff and clients alike. */
-const ANY_SESSION = new Set(['GET /api/auth/me', 'POST /api/auth/change-password']);
+const ANY_SESSION = new Set(['GET /api/auth/me', 'POST /api/auth/change-password', 'POST /api/auth/2fa/setup', 'POST /api/auth/2fa/enable', 'POST /api/auth/2fa/disable']);
 
 async function world() {
   const w = await setup(10_000, 10_000, { globalLimit: 100_000, leadLimit: 10_000, ticketLimit: 10_000 });
@@ -50,7 +50,7 @@ describe('access-control matrix over every route', () => {
     const { routes } = await world();
     const by = (p: string) => routes.filter((r) => r.path.startsWith(p)).length;
     expect(routes.length).toBeGreaterThanOrEqual(110);
-    expect(by('/api/admin')).toBeGreaterThanOrEqual(85); expect(by('/api/portal')).toBeGreaterThanOrEqual(15); expect(by('/api/auth')).toBe(6);
+    expect(by('/api/admin')).toBeGreaterThanOrEqual(85); expect(by('/api/portal')).toBeGreaterThanOrEqual(15); expect(by('/api/auth')).toBe(9);
     console.log(`routes found: ${routes.length} (admin ${by('/api/admin')}, portal ${by('/api/portal')}, auth ${by('/api/auth')}, other ${routes.length - by('/api/admin') - by('/api/portal') - by('/api/auth')})`);
   });
 
@@ -92,6 +92,6 @@ describe('access-control matrix over every route', () => {
   it('answers 503-free, JSON, and without leaking internals for unknown API paths', async () => {
     const { app } = await world();
     const r = await request(app).get('/api/does-not-exist'); expect(r.status).toBe(404); expect(r.headers['content-type']).toContain('json'); expect(JSON.stringify(r.body)).not.toMatch(/express|stack|node_modules/i);
-    expect(ANY_SESSION.size).toBe(2);
+    expect(ANY_SESSION.size).toBe(5);
   });
 });

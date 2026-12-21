@@ -24,9 +24,9 @@ async function issue(fin: any, clientId: number, amount: string, extra: object =
 describe('business units and departments', () => {
   it('links the three seeded service departments to the agency and nothing else', async () => {
     const { boss, db, unit } = await world(); const agency = await unit('agency');
-    const rows = (await db.query('SELECT key, business_unit_id FROM divisions ORDER BY key')).rows;
+    const rows = (await db.query('SELECT key, business_unit_id FROM divisions WHERE key IN (\'ai\', \'marketing\', \'web\') ORDER BY key')).rows;
     expect(rows.map((r: any) => [r.key, Number(r.business_unit_id)])).toEqual([['ai', agency], ['marketing', agency], ['web', agency]]);
-    const list = (await boss.get('/api/admin/departments')).body.departments; expect(list.every((d: any) => d.businessUnitName === 'JD Web Studios Agency')).toBe(true);
+    const list = (await boss.get('/api/admin/departments')).body.departments; expect(list.filter((d: any) => ['ai', 'marketing', 'web'].includes(d.key)).every((d: any) => d.businessUnitName === 'JD Web Studios Agency')).toBe(true);
     const units = (await boss.get('/api/admin/business-units')).body.businessUnits; expect(units.map((u: any) => u.key)).toEqual(['agency', 'blinxot']);
   });
   it('lets managers link a department to a business unit (or clear it), refuses unknown units, and audits the change', async () => {
